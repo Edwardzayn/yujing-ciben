@@ -10,8 +10,11 @@ BUILD="$OUT/tmp"
 rm -rf "$APP" "$BUILD"
 mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$BUILD/AppIcon.iconset"
 
-echo "▸ 编译程序…"
-swiftc -O -target "$(uname -m)-apple-macos12.0" -o "$APP/Contents/MacOS/YJCB" app/main.swift
+echo "▸ 编译程序（Apple 芯片 + Intel 通用版）…"
+for arch in arm64 x86_64; do
+  swiftc -O -target "$arch-apple-macos12.0" -o "$BUILD/YJCB-$arch" app/main.swift
+done
+lipo -create "$BUILD/YJCB-arm64" "$BUILD/YJCB-x86_64" -output "$APP/Contents/MacOS/YJCB"
 
 echo "▸ 生成图标…"
 swift app/make_icon.swift "$BUILD/icon.png"

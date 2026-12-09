@@ -10,13 +10,29 @@
 
 ## 安装
 
-需要 macOS 12 或更新版本，以及 Xcode 命令行工具（提供 `swiftc`）：
+需要 macOS 12 或更新版本，Apple 芯片和 Intel 芯片的 Mac 都可以。
+
+### 下载安装（推荐，不需要 Xcode）
+
+1. 到 [Releases](https://github.com/Edwardzayn/yujing-ciben/releases/latest) 下载 `语境词本-版本号-macOS-universal.zip`
+2. 双击解压，把「语境词本」拖进「应用程序」文件夹
+3. 打开它。第一次会提示「无法验证开发者」，这是因为应用没有经过苹果公证：到「系统设置 → 隐私与安全性」，在页面下方点「仍要打开」，再确认一次。之后就能正常打开
+
+如果系统提示「已损坏，无法打开」，在终端里运行一次下面的命令再打开：
+
+```bash
+xattr -dr com.apple.quarantine /Applications/语境词本.app
+```
+
+更新时下载新版本，先退出正在运行的语境词本，再用新的替换「应用程序」里的旧版。词表不在应用里，不会因为替换丢失，「辅助功能」授权也会保留。
+
+### 从源码构建
+
+需要 Xcode 命令行工具（提供 `swiftc`，不需要完整的 Xcode）：
 
 ```bash
 xcode-select --install
 ```
-
-下载源码并构建：
 
 ```bash
 git clone https://github.com/Edwardzayn/yujing-ciben.git
@@ -26,15 +42,11 @@ git clone https://github.com/Edwardzayn/yujing-ciben.git
 cd yujing-ciben && ./build.sh
 ```
 
-构建结果在 `build.noindex/语境词本.app`，拷进「应用程序」文件夹后打开：
+构建结果是同时支持 Apple 芯片和 Intel 的通用版，在 `build.noindex/语境词本.app`：
 
 ```bash
 ditto build.noindex/语境词本.app /Applications/语境词本.app && open -a 语境词本
 ```
-
-更新时拉取最新代码，先退出正在运行的语境词本，再重新执行上面的构建和拷贝。词表不在应用里，不会因为重装丢失。
-
-> 应用是本机自签名的，不经过 App Store。首次打开如果被系统拦下，到「系统设置 → 隐私与安全性」里点「仍要打开」。
 
 ## 第一次设置
 
