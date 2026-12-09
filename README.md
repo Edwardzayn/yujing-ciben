@@ -8,6 +8,21 @@
 - **手机 / iPad**：Mac 当服务器，Safari 里打开，词表与 Mac 实时共用
 - **导出**：CSV、Anki
 
+![记生词：点一下不认识的词，AI 判断它在这句话里的意思](docs/screenshots/main.png)
+
+<table>
+<tr>
+<td width="50%"><img src="docs/screenshots/review.png" alt="背单词进度报告"><br><sub>进度报告：已掌握 / 学习中 / 未学习，近 14 天的学习曲线</sub></td>
+<td width="50%"><img src="docs/screenshots/study.png" alt="背诵"><br><sub>背诵：看原句回忆意思，按记忆程度打分</sub></td>
+</tr>
+<tr>
+<td width="50%"><img src="docs/screenshots/quiz.png" alt="测验"><br><sub>测验：看句子选中文，或看中文选单词</sub></td>
+<td width="50%" align="center"><img src="docs/screenshots/phone.png" alt="手机上的进度报告" width="260"><br><sub>iPhone / iPad 上用 Safari 打开，词表与 Mac 共用</sub></td>
+</tr>
+</table>
+
+截图里是演示用的词表。
+
 ## 安装
 
 需要 macOS 12 或更新版本，Apple 芯片和 Intel 芯片的 Mac 都可以。
