@@ -14,7 +14,7 @@
 
 ### 下载安装（推荐，不需要 Xcode）
 
-1. 到 [Releases](https://github.com/Edwardzayn/yujing-ciben/releases/latest) 下载 `语境词本-版本号-macOS-universal.zip`
+1. 到 [Releases](https://github.com/Edwardzayn/yujing-ciben/releases/latest) 下载 `YujingCiben-版本号-macOS-universal.zip`
 2. 双击解压，把「语境词本」拖进「应用程序」文件夹
 3. 打开它。第一次会提示「无法验证开发者」，这是因为应用没有经过苹果公证：到「系统设置 → 隐私与安全性」，在页面下方点「仍要打开」，再确认一次。之后就能正常打开
 
