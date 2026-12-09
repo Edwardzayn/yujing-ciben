@@ -496,6 +496,21 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
         }
         clog("found=\(found.map { "\($0.0.count)/\($0.1.count)/\($0.2.count)" } ?? "nil")")
         if let (b, w, a) = found {
+            // Apple 图书：读到的选区位置有时整体偏移（换成了附近别的字，长度一样），所以再复制一次核对真正选中的词，
+            // 不一致就在读到的上下文里找到真正的词重新切分；找不到就只交出复制到的词，不用错的句子
+            if app.bundleIdentifier == "com.apple.iBooksX" {
+                copySelection { s in
+                    let real = Self.cleanCopied(s ?? "")
+                    let same = real.isEmpty || real.compare(w.trimmingCharacters(in: .whitespacesAndNewlines), options: .caseInsensitive) == .orderedSame
+                    let fixed = same ? nil : Self.realign(b, w, a, to: real)
+                    self.clog("books verify copied=\(real.count) same=\(same) realigned=\(fixed != nil)")
+                    self.showWindow()
+                    if same { self.sendCapture(["before": b, "word": w, "after": a, "src": src, "app": app.localizedName ?? ""]) }
+                    else if let (b2, w2, a2) = fixed { self.sendCapture(["before": b2, "word": w2, "after": a2, "src": src, "app": app.localizedName ?? ""]) }
+                    else { self.sendCapture(["word": real, "src": src, "app": app.localizedName ?? "", "copied": true]) }
+                }
+                return
+            }
             showWindow(); sendCapture(["before": b, "word": w, "after": a, "src": src, "app": app.localizedName ?? ""]); return
         }
         copySelection { s in
@@ -503,6 +518,26 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
             self.showWindow()
             self.sendCapture(["word": s ?? "", "src": src, "app": app.localizedName ?? "", "copied": true])
         }
+    }
+
+    /// Apple 图书复制出来的文字带引号和「摘录来自 / Excerpt From」出处：只留选中的部分
+    static func cleanCopied(_ s: String) -> String {
+        var t = s
+        if let r = t.range(of: #"\n+\s*(摘录来自|Excerpt From)"#, options: .regularExpression) { t = String(t[..<r.lowerBound]) }
+        t = t.trimmingCharacters(in: .whitespacesAndNewlines)
+        if t.count >= 2, let f = t.first, let l = t.last, "“\"".contains(f), "”\"".contains(l) { t = String(t.dropFirst().dropLast()) }
+        return t.trimmingCharacters(in: .whitespacesAndNewlines)
+    }
+
+    /// 在读到的上下文（before + word + after）里找真正选中的词：取离原位置最近的整词出现处，重新切成三段
+    static func realign(_ b: String, _ w: String, _ a: String, to real: String) -> (String, String, String)? {
+        guard !real.isEmpty, real.count <= 200 else { return nil }
+        let full = (b + w + a) as NSString, center = (b as NSString).length
+        let esc = NSRegularExpression.escapedPattern(for: real)
+        guard let re = try? NSRegularExpression(pattern: "(?<![\\p{L}\\p{N}])" + esc + "(?![\\p{L}\\p{N}])", options: .caseInsensitive) else { return nil }
+        let hits = re.matches(in: full as String, range: NSRange(location: 0, length: full.length)).map { $0.range }
+        guard let best = hits.min(by: { abs($0.location - center) < abs($1.location - center) }) else { return nil }
+        return (full.substring(to: best.location), full.substring(with: best), full.substring(from: best.location + best.length))
     }
 
     /// 在窗口里逐层往下找带选区的元素（优先网页区域），最多看 4000 个节点
