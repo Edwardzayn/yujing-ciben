@@ -1,0 +1,1355 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>语境词本</title>
+<!-- 本地版：由 app/main.swift 的 WKWebView 外壳加载。
+     存储 = localStorage（外壳写入 ~/Library/Application Support/语境词本/data.json）
+     AI   = window.native('ai')（外壳调用 claude.ai 账号、本机 Ollama 或 Claude API） -->
+<style>
+/* VOICE: a quiet study tool, precise like a good learner's dictionary.
+   COLOUR and TYPE: paper white / ink, one dictionary red for headwords' thumb-tabs and highlights; serif headwords, system UI. */
+:root{color-scheme:light dark;--bg:light-dark(#ffffff,#111214);--panel:light-dark(#f6f5f3,#1a1b1f);--ink:light-dark(#18181b,#ececee);--mute:light-dark(#6b6b73,#9a9aa3);--line:light-dark(#e4e2de,#2c2d33);--red:light-dark(#c8321f,#ff6a55);--tint:light-dark(#fdebe7,#3a1d19);--ok:light-dark(#1f7a4d,#5fd39a);--serif:"Source Serif 4","Iowan Old Style",Georgia,"Songti SC",serif}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC",system-ui,sans-serif;overflow-x:clip}
+.band{padding:clamp(20px,3.5vw,48px) max(5vw,16px)}.wrap{max-width:1240px;margin:0 auto}
+h1{font:700 clamp(30px,4vw,44px)/1.05 var(--serif);margin:0;letter-spacing:-.01em}
+.top{display:flex;flex-wrap:wrap;gap:8px 20px;align-items:baseline;justify-content:space-between;margin-bottom:18px}
+.stats{color:var(--mute);font-size:14px}
+.status{font-size:13px;color:var(--mute);margin-top:4px}.aiq{display:flex;align-items:center;gap:6px;margin-top:6px;font-size:13px;color:var(--mute)}.aiq select{width:auto;padding:3px 8px;font-size:13px}.status.warn{color:var(--red)}
+.desk{display:grid;grid-template-columns:minmax(0,1.25fr) minmax(0,1fr);gap:18px;background:var(--panel);border-radius:16px;padding:clamp(16px,2.4vw,28px)}
+label.l{display:block;font-size:13px;font-weight:600;color:var(--mute);margin:0 0 6px}
+textarea,input[type=text],input[type=search],input[type=password],select{width:100%;font:16px/1.5 inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:10px 12px}
+textarea{min-height:92px;resize:vertical;font-family:var(--serif);font-size:18px}
+textarea:focus,input:focus,select:focus,button:focus-visible{outline:2px solid var(--red);outline-offset:1px}
+.toks{font:18px/2 var(--serif);margin:12px 0;min-height:40px;padding:4px 2px}
+.toks .t{border:0;background:none;color:inherit;font:inherit;padding:2px 3px;margin:0 -1px;border-radius:5px;cursor:pointer;min-height:auto}
+.toks .t:hover{background:var(--tint)}.toks .t.on{background:var(--red);color:#fff}
+.toks .t.wait{background:var(--tint);opacity:.75}.toks .t.done{text-decoration:underline 2px var(--ok);text-underline-offset:5px}.toks .t.err{text-decoration:underline wavy var(--red);text-underline-offset:5px}
+textarea.cmp{min-height:0;height:52px;overflow:hidden;font-size:15px;color:var(--mute)}
+@media(max-width:600px){.toks{font-size:20px;line-height:2.2}.toks .t{padding:3px 4px}.desk{border-radius:12px}}
+.bm{display:inline-flex;align-items:center;min-height:44px;padding:0 16px;border-radius:10px;background:var(--red);color:#fff;font-weight:600;text-decoration:none;cursor:grab}
+ol.how{margin:8px 0;padding-left:1.3em;font-size:15px}ol.how li{margin:4px 0}
+.kc{font-weight:600}
+.kind{font-size:12px;font-weight:600;padding:1px 8px;border-radius:99px;background:var(--tint);color:var(--red);align-self:center}
+.card.ph::before{background:var(--ink)}
+.nest{margin:6px 0 4px;border-top:1px solid var(--line);padding-top:8px}.nl{font-size:12px;font-weight:600;color:var(--mute);margin-bottom:2px}.np{padding:6px 0 4px}
+.pl{border:0;background:none;padding:0;min-height:30px;font:600 18px var(--serif);color:var(--ink);text-decoration:underline 1px var(--line);text-underline-offset:4px}.pl:hover{color:var(--red)}
+.rel{font-size:13px;color:var(--mute);margin:8px 0 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+.rel button{min-height:30px;padding:0 10px;border-radius:99px;font:500 14px var(--serif)}
+.chk{font-size:13px;color:var(--mute);display:flex;gap:6px;align-items:center;flex:0 0 auto;cursor:pointer}.chk input{width:18px;height:18px;accent-color:var(--red)}
+.toks .hint{font:14px/1.5 -apple-system,system-ui,sans-serif;color:var(--mute)}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:end}.row>*{flex:1 1 160px}
+button{font:500 15px/1 inherit;min-height:44px;padding:0 16px;border-radius:10px;border:1px solid var(--line);background:var(--bg);color:var(--ink);cursor:pointer}
+button.go{background:var(--red);border-color:var(--red);color:#fff;font-weight:600;flex:0 0 auto}
+button:disabled{opacity:.45;cursor:default}
+button.mini{min-height:32px;padding:0 10px;font-size:13px;border-radius:8px}
+button.link{border:0;background:none;color:var(--mute);min-height:32px;padding:0 6px;font-size:13px}
+button.link:hover{color:var(--red)}
+.target{font-size:14px;color:var(--mute);margin:8px 0 0}.target b{color:var(--ink);font:600 17px var(--serif)}
+.result{background:var(--bg);border-radius:12px;padding:18px;border:1px solid var(--line);align-self:start;min-height:180px}
+.result .tag{display:inline-block;font-size:12px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--tint);color:var(--red);margin-bottom:8px}
+.result .tag.same{background:light-dark(#e3f3ea,#163325);color:var(--ok)}
+.empty{color:var(--mute);font-size:15px}
+.tools{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin:4px 0 18px}
+.tools input{flex:1 1 220px}.tools select{flex:0 1 150px}
+.tabs{display:flex;gap:4px;flex-wrap:wrap}
+.tabs button{min-height:38px;border-radius:99px;font-size:14px}.tabs button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,460px),1fr));gap:16px}
+.card{border:1px solid var(--line);border-radius:14px;padding:16px 18px 10px;position:relative;background:var(--bg)}
+.card::before{content:"";position:absolute;left:-1px;top:18px;width:4px;height:28px;border-radius:0 4px 4px 0;background:var(--red)}
+.card header{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 10px}
+.hw{font:700 26px/1.1 var(--serif);margin:0}
+.ph{color:var(--mute);font-size:14px}.meta{margin-left:auto;color:var(--mute);font-size:13px;white-space:nowrap}
+ol.senses{margin:10px 0 0;padding-left:1.4em}
+ol.senses>li{padding:8px 0;border-top:1px dashed var(--line)}ol.senses>li:first-child{border-top:0}
+ol.senses>li::marker{font:700 15px var(--serif);color:var(--red)}
+.pos{font-style:italic;color:var(--mute);font-family:var(--serif);margin-right:4px}
+.zh{font-weight:600}.en{color:var(--mute);font-size:14px;display:block}
+.phr{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:6px;padding:0 6px;margin-left:6px;font-family:var(--serif)}
+.note{font-size:13px;color:var(--mute)}
+[contenteditable=true]{outline:1px dashed var(--red);border-radius:4px;padding:0 3px}
+.ex{margin:6px 0 2px;font:16px/1.5 var(--serif);padding-left:10px;border-left:2px solid var(--line)}
+mark{background:var(--tint);color:inherit;border-radius:3px;padding:0 2px;font-weight:600}
+.src{font-size:12px;color:var(--mute);display:flex;flex-wrap:wrap;gap:2px 10px;align-items:center}.src .srcEd{flex:1 1 100%;font-size:13px;padding:6px 10px;margin:4px 0}
+details.more summary{font-size:13px;color:var(--mute);cursor:pointer;margin-top:2px}
+.q{border:1px solid var(--line);border-radius:12px;padding:12px 14px;display:grid;gap:8px}
+.q .w{font:700 20px var(--serif)}.q .tr{font-size:13px;color:var(--mute);overflow:hidden;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical}
+.q textarea{min-height:60px;font-size:16px}
+.panel{background:var(--panel);border-radius:14px;padding:16px;margin-bottom:18px}
+.panel[hidden],[hidden]{display:none!important}
+.prog{font-size:14px;margin-top:8px}
+.foot{color:var(--mute);font-size:13px}
+/* ---------- review ---------- */
+.rvgo{display:inline-flex;align-items:center;gap:6px;min-height:36px;padding:0 14px;border-radius:99px;background:var(--red);border-color:var(--red);color:#fff;font-weight:600;margin-top:8px}
+.rv{grid-column:1/-1;max-width:720px;width:100%;margin:0 auto}
+.rvbar{display:flex;flex-wrap:wrap;gap:6px 16px;align-items:center;color:var(--mute);font-size:14px;margin-bottom:12px}
+.rvbar .sp{flex:1}.rvbar select{width:auto;padding:4px 8px;font-size:13px}
+.rvbar progress{width:120px;height:6px;accent-color:var(--red)}
+.rvc{border:1px solid var(--line);border-radius:18px;padding:clamp(20px,4vw,36px);background:var(--bg);min-height:300px;display:flex;flex-direction:column;gap:14px;position:relative}
+.rvc::before{content:"";position:absolute;left:-1px;top:28px;width:5px;height:36px;border-radius:0 5px 5px 0;background:var(--red)}
+.rvs{font:clamp(20px,2.6vw,25px)/1.6 var(--serif);margin:0}
+.rvs mark{padding:0 4px}
+.rvsrc{font-size:13px;color:var(--mute)}
+.rvw{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
+.rvw .hw{font-size:clamp(28px,4vw,36px)}
+.say{border:0;background:none;min-height:36px;padding:0 6px;font-size:20px;color:var(--mute)}.say:hover{color:var(--red)}
+.rvans{border-top:1px dashed var(--line);padding-top:14px;display:grid;gap:8px}
+.rvans .zh{font-size:20px}
+.rvtag{font-size:12px;font-weight:600;padding:1px 8px;border-radius:99px;background:var(--tint);color:var(--red);align-self:center}
+.rvbtns{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-top:auto}
+.rvbtns button{min-height:58px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;padding:6px 4px}
+.rvbtns small{font-size:12px;color:var(--mute);font-weight:400}
+.rvbtns [data-r="1"]{border-color:var(--red);color:var(--red)}.rvbtns [data-r="4"]{border-color:var(--ok);color:var(--ok)}
+.rvshow{min-height:58px;width:100%;margin-top:auto;font-size:17px}
+.rvkey{font-size:12px;color:var(--mute);text-align:center}
+.rvdone{text-align:center;padding:40px 10px}
+/* progress report */
+.rv{--s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--sl:light-dark(#a9cbf2,#2c5687)}
+.rp{position:relative;display:grid;gap:14px}
+.rv:has(.rp){max-width:1100px}
+.rphead{display:flex;align-items:center}.rphead .sp,.rpt .sp,.rpfoot .sp,.rpch .sp{flex:1}
+.chip{font-size:13px;border:1px solid var(--line);border-radius:99px;padding:6px 12px;color:var(--mute)}.chip.on{color:var(--ok);border-color:currentColor}
+.rpcard{border:1px solid var(--line);border-radius:18px;background:var(--bg);overflow:hidden}
+.rptop{display:flex;gap:20px;padding:22px}
+.cover{flex:0 0 112px;height:148px;border-radius:12px;background:var(--red);color:#fff;font:700 16px/1.3 var(--serif);padding:14px;display:flex;align-items:flex-end;overflow:hidden;box-shadow:0 6px 18px light-dark(rgba(0,0,0,.12),rgba(0,0,0,.4))}
+.cover span{display:-webkit-box;-webkit-line-clamp:4;-webkit-box-orient:vertical;overflow:hidden;word-break:break-word}
+.rpinfo{flex:1;display:flex;flex-direction:column}
+.rpt{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.rpt h3{font:700 24px/1.2 var(--serif);margin:0}.rpt select{width:auto;padding:3px 8px;font-size:13px}
+.pbar{display:flex;gap:2px;height:10px;margin-top:auto;padding-top:0;border-radius:99px;overflow:hidden}
+.pbar i{display:block;min-width:4px}.pbar .m,.plg .m{background:var(--s1)}.pbar .l,.plg .l{background:var(--sl)}.pbar .n,.plg .n{background:var(--line)}
+.plg{display:flex;flex-wrap:wrap;gap:6px 18px;margin-top:10px;font-size:14px;color:var(--mute)}.plg i{display:inline-block;width:9px;height:9px;border-radius:50%;margin-right:6px}.plg b{color:var(--ink);margin-left:4px}
+.rpfoot{display:flex;align-items:center;gap:8px;flex-wrap:wrap;padding:16px 22px;background:var(--panel);border-top:1px solid var(--line)}
+.num{display:flex;flex-direction:column;align-items:flex-start;gap:2px;border:0;background:none;padding:0 22px 0 0;margin-right:14px;border-right:1px solid var(--line);min-height:auto;border-radius:0}
+.num:last-of-type{border-right:0}.num b{font:700 30px/1 var(--serif);color:var(--ink)}.num em{font-style:normal;font-size:16px}.num small{font-size:13px;color:var(--mute)}
+button.num:hover small{color:var(--red)}
+.rpbtn{min-width:96px}.rpbtn.big{min-width:180px;min-height:50px;font-size:17px}
+.rpcharts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,380px),1fr));gap:14px}
+.rpc{border:1px solid var(--line);border-radius:18px;background:var(--bg);padding:16px 18px 8px}
+.rpch{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap;margin-bottom:6px}.rpch h4{margin:0;font-size:16px}.rpch b{font:700 18px var(--serif)}
+.lg{font-size:13px;color:var(--mute);display:inline-flex;align-items:center;gap:5px}.lg i,.tip i{display:inline-block;width:9px;height:9px;border-radius:2px}
+i.b1{background:var(--s1)}i.b2{background:var(--s2)}
+.chart{width:100%;height:auto;display:block;overflow:visible}
+.chart .gl{stroke:var(--line);stroke-dasharray:3 4}.chart .base{stroke:var(--mute);stroke-opacity:.5}
+.chart .ax{fill:var(--mute);font-size:11px}.chart .dl{fill:var(--ink);font-size:12px;font-weight:600}
+.chart .ln{fill:none;stroke:var(--s1);stroke-width:2;stroke-linejoin:round;stroke-linecap:round}
+.chart .dot,.chart .hd{fill:var(--s1);stroke:var(--bg);stroke-width:2}
+.chart .xh{stroke:var(--mute);stroke-opacity:.6}
+.chart .b1{fill:var(--s1)}.chart .b2{fill:var(--s2)}.chart .hb{fill:var(--ink);fill-opacity:.05}
+.chart .hit{fill:transparent;cursor:crosshair}
+.tip{position:absolute;z-index:5;pointer-events:none;background:var(--bg);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:13px;line-height:1.6;box-shadow:0 6px 20px light-dark(rgba(0,0,0,.12),rgba(0,0,0,.5))}
+.tip i{margin-right:5px}
+.rptable table{border-collapse:collapse;font-size:13px;margin-top:6px}.rptable td,.rptable th{padding:3px 14px 3px 0;text-align:left}.rptable th{color:var(--mute);font-weight:600}
+.rvmodes .back{flex:0 0 auto;padding:0 14px}
+.rvstats{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px;margin-bottom:12px}
+.rvstats div{background:var(--panel);border-radius:12px;padding:10px 8px;text-align:center}.rvstats b{display:block;font:700 20px var(--serif)}.rvstats small{color:var(--mute);font-size:12px}
+.rvmodes{display:flex;gap:4px;margin-bottom:12px}.rvmodes button{flex:1;min-height:40px;border-radius:99px}.rvmodes button.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+.rvtop{display:flex;align-items:center;gap:8px}.rvtop .sp{flex:1}.rvtag.old{background:var(--panel);color:var(--mute)}
+.rvq{font-size:18px}.rvq .zh{font-size:22px}
+mark.gap{background:none;border-bottom:2px solid var(--red);border-radius:0;color:var(--red);letter-spacing:.1em}
+.opts{display:grid;gap:8px}
+.opt{display:flex;justify-content:space-between;align-items:center;text-align:left;min-height:52px;padding:10px 14px;line-height:1.4;font-size:16px}
+.opt.right{border-color:var(--ok);background:light-dark(#e3f3ea,#163325);color:var(--ok);opacity:1}.opt.wrong{border-color:var(--red);background:var(--tint);color:var(--red);opacity:1}
+kbd{font:500 11px ui-monospace,monospace;color:var(--mute);border:1px solid var(--line);border-radius:4px;padding:0 4px;margin-left:8px}
+.spin{font:24px var(--serif)!important;text-align:center;max-width:420px;margin:0 auto}
+.spres{text-align:center;font-size:18px}.spres.ok{color:var(--ok)}.spres.no{color:var(--red)}.spres b{font-family:var(--serif)}
+.stt{font-size:11px;font-weight:600;padding:0 7px;border-radius:99px;background:var(--panel)}.stt.learn{color:#b7791f}.stt.master,.stt.known{color:var(--ok)}
+ul.hist{margin:4px 0;padding-left:1.2em;font-size:13px}.rvdone .hw{margin-bottom:10px}
+@media(max-width:600px){.rptop{padding:16px;gap:14px}.cover{flex-basis:76px;height:100px;font-size:12px;padding:10px}.rpt h3{font-size:19px}.rpfoot{padding:14px 16px}.num{padding-right:12px;margin-right:6px}.num b{font-size:24px}.rpbtn{flex:1}.rpbtn.big{min-width:0}.rpfoot .sp{flex-basis:100%}
+.rvkey,kbd{display:none}.rvstats b{font-size:17px}.rvbtns{gap:6px}.rvc{min-height:60vh;border-radius:14px}}
+@media(max-width:820px){.desk{grid-template-columns:minmax(0,1fr)}}
+@media(max-width:600px){.meta{margin-left:0;width:100%}.hw{font-size:23px}}
+</style>
+</head>
+<body>
+<section class="band"><div class="wrap">
+  <div class="top">
+    <div><h1>语境词本</h1><div class="status" id="status">正在载入…</div><label class="aiq">取词 AI <select id="aiQuick"><option value="claudeai">claude.ai 账号</option><option value="codex">Codex</option><option value="ollama">本机模型</option><option value="api">API</option></select></label></div>
+    <div><div class="stats" id="stats"></div><button class="rvgo" id="rvGo" hidden></button></div>
+  </div>
+  <div class="desk">
+    <div>
+      <label class="l" for="sent">① 粘贴句子或整段文字</label>
+      <textarea id="sent" placeholder="例如：She runs a small bakery on the corner of Elm Street. The bakery has run out of flour."></textarea>
+      <div class="row" style="margin-top:12px;align-items:center"><label class="l" style="margin:0;flex:1 1 220px">② 点你不认识的词，立即记录（可连续点）</label><label class="chk"><input type="checkbox" id="phr"> 短语模式：多选后按按钮</label><button class="link" id="clr" style="flex:0 0 auto">清空</button></div>
+      <div class="toks" id="toks"><span class="hint">粘贴句子后，这里会出现可点选的单词。</span></div>
+      <div class="row">
+        <div><label class="l" for="word">或直接输入单词</label><input type="text" id="word" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
+        <div><label class="l" for="src">来源（可选）</label><input type="text" id="src" list="srcList" placeholder="如 The Guardian / 课文 U3"><datalist id="srcList"></datalist></div>
+        <button class="go" id="go" disabled>记录语境义</button>
+      </div>
+      <p class="target" id="target"></p>
+    </div>
+    <div class="result" id="result"><p class="empty">记录后，这里显示本次的语境义，以及它是新义项还是你见过的意思。<br><br>同一个词遇到新意思时，会自动加为新的义项；意思相同则只追加例句。</p></div>
+  </div>
+</div></section>
+
+<section class="band" style="padding-top:0"><div class="wrap">
+  <div class="tools">
+    <input type="search" id="q" placeholder="搜索单词或释义">
+    <select id="sort" aria-label="排序"><option value="recent">最近查询</option><option value="alpha">字母顺序</option><option value="most">查询次数</option><option value="senses">义项数</option></select>
+    <select id="srcF" aria-label="按来源分类"><option value="">全部来源</option></select>
+    <select id="stF" aria-label="按学习状态"><option value="">全部状态</option><option value="new">未学</option><option value="learn">学习中</option><option value="master">已掌握</option><option value="known">免复习</option><option value="hard">易错词</option></select>
+    <button id="srcRen" hidden>重命名此来源</button>
+    <div class="tabs" id="tabs"><button data-t="review">背单词</button><button data-t="all" class="on">全部</button><button data-t="word">单词</button><button data-t="phrase">短语</button><button data-t="multi">多义词</button></div>
+    <button id="aiBtn">AI 设置</button>
+    <button id="dkBtn">快捷键</button>
+    <button id="bmBtn">网页划词按钮</button>
+    <button id="impBtn">导入</button>
+    <button id="expCsv">导出 CSV</button>
+    <button id="expAnki">导出 Anki</button>
+    <button id="lanBtn">手机访问</button>
+    <button id="mobBtn" hidden>快速取词</button>
+  </div>
+
+  <div class="panel" id="aip" hidden>
+    <label class="l">判断语境义用的 AI：claude.ai 账号用你的 Claude 订阅（通过本机已登录的 Claude Code），不需要 Key；Codex 用你的 ChatGPT 账号（通过本机已登录的 Codex 命令行）；本机 Ollama 免费、离线、不上传任何内容；API 可以接任何服务（OpenAI、DeepSeek、Kimi、通义千问、智谱、OpenRouter、Claude…），用你自己的 Key，按用量付费。</label>
+    <div class="row">
+      <div><label class="l" for="aiProv">服务</label><select id="aiProv"><option value="claudeai">claude.ai 账号</option><option value="codex">Codex（ChatGPT 账号）</option><option value="ollama">本机 Ollama</option><option value="api">API（自己配置）</option></select></div>
+      <div data-p="claudeai"><label class="l" for="aiAm">claude.ai 模型</label><select id="aiAm"><option value="sonnet">Sonnet（推荐，快）</option><option value="opus">Opus（最准，耗额度多）</option><option value="haiku">Haiku（最快）</option></select></div>
+      <div data-p="codex"><label class="l" for="aiXm">Codex 模型（留空用 Codex 默认模型）</label><input type="text" id="aiXm" autocomplete="off" spellcheck="false" placeholder="例如 gpt-5.5，留空即可"></div>
+      <div data-p="ollama"><label class="l" for="aiOm">Ollama 模型</label><select id="aiOm"></select></div>
+      <div data-p="api"><label class="l" for="apiPreset">服务商</label><select id="apiPreset"></select></div>
+      <div data-p="api"><label class="l" for="apiFormat">接口格式</label><select id="apiFormat"><option value="openai">OpenAI 兼容</option><option value="anthropic">Anthropic</option></select></div>
+    </div>
+    <div class="row" data-p="api" style="margin-top:8px">
+      <div style="flex:1 1 100%"><label class="l" for="apiBase">接口地址</label><input type="text" id="apiBase" autocomplete="off" spellcheck="false" placeholder="https://api.example.com/v1"></div>
+    </div>
+    <div class="row" data-p="api" style="margin-top:8px">
+      <div style="flex:1 1 320px"><label class="l" for="apiModel">模型名</label><input type="text" id="apiModel" list="apiModelList" autocomplete="off" spellcheck="false" placeholder="手动填写，或点「读取模型列表」"><datalist id="apiModelList"></datalist></div>
+      <button id="apiList" style="flex:0 0 auto;align-self:flex-end">读取模型列表</button>
+    </div>
+    <div class="row" data-p="api" style="margin-top:8px"><div><label class="l" for="aiKey">API Key（只保存在本机「钥匙串」里，每个接口地址各存一个；已保存时留空即可）</label><input type="password" id="aiKey" autocomplete="off" placeholder="sk-…"></div></div>
+    <div class="row" style="margin-top:10px"><button class="go" id="aiSave">保存</button><button id="aiTest" style="flex:0 0 auto">测试一下</button><button id="aiClose" style="flex:0 0 auto">关闭</button></div>
+    <p class="prog" id="aiMsg"></p>
+  </div>
+
+  <div class="panel" id="dkp" hidden>
+    <div class="row">
+      <div><label class="l" for="dkKey">全局快捷键：在任何软件里按下，词本就会弹出来</label><select id="dkKey"></select></div>
+      <button class="go" id="dkOn" style="flex:0 0 auto">开启快捷键</button>
+    </div>
+    <p class="prog" id="dkMsg"></p>
+    <ol class="how">
+      <li>在任何软件里复制一段英文。</li>
+      <li>按快捷键，词本弹出，输入框已全选。</li>
+      <li>按 <span class="kc">⌘V</span>，然后点生词。网页划词按钮复制的内容粘贴后会自动记录。</li>
+    </ol>
+    <div class="row" style="margin-top:14px">
+      <div><label class="l" for="cpKey">取词快捷键：在 PDF、电子书、网页等任何软件里选中（双击）一个词，按下就带上整句自动记录，和网页划词按钮一样</label><select id="cpKey"></select></div>
+      <button class="go" id="cpOn" style="flex:0 0 auto">开启取词</button>
+    </div>
+    <p class="prog" id="cpMsg"></p>
+    <div class="row" id="axRow" hidden><button id="axGo" style="flex:0 0 auto">去授权「辅助功能」</button><p class="note" style="flex:1 1 260px;margin:0">取词要读取别的软件里选中的文字，需要在「系统设置 → 隐私与安全性 → 辅助功能」里打开「语境词本」。授权后回到这里点「开启取词」。</p></div>
+    <div class="row" style="margin-top:6px"><label class="chk" style="font-size:15px;color:var(--ink)"><input type="checkbox" id="dkAuto"> 自动粘贴：按快捷键时直接放入剪贴板内容，省去第 3 步的粘贴</label></div>
+    <p class="note">关掉窗口后词本仍在菜单栏（Aa 图标）运行，快捷键照常可用；要彻底退出用 ⌘Q。</p>
+    <div class="row"><button id="dkClose" style="flex:0 0 auto">关闭</button></div>
+  </div>
+
+  <div class="panel" id="renp" hidden>
+    <label class="l" for="renIn">把来源「<span id="renOld"></span>」改名为（改成已有的名字即可合并）</label>
+    <div class="row"><input type="text" id="renIn" list="srcList"><button class="go" id="renGo" style="flex:0 0 auto">保存</button><button id="renX" style="flex:0 0 auto">取消</button></div>
+    <div class="prog" id="renMsg"></div>
+  </div>
+
+  <div class="panel" id="lanp" hidden>
+    <label class="l">在 iPhone / iPad 上用：打开后，和这台 Mac 连在同一个 Wi-Fi 的设备用 Safari 扫码或输入下面的地址即可。词表与 Mac 实时共用，查词用 Mac 上选好的 AI。</label>
+    <div class="row"><button class="go" id="lanOn" style="flex:0 0 auto">打开手机访问</button><button id="lanNew" style="flex:0 0 auto" hidden>换一个新链接</button><button id="lanClose" style="flex:0 0 auto">关闭</button></div>
+    <p class="prog" id="lanMsg"></p>
+    <div id="lanBox" hidden style="display:flex;gap:18px;flex-wrap:wrap;align-items:center;margin-top:8px">
+      <div style="display:flex;gap:14px;flex-wrap:wrap">
+        <figure style="margin:0;text-align:center"><img id="lanQR" alt="二维码" style="width:168px;height:168px;image-rendering:pixelated;background:#fff;border-radius:8px"><figcaption class="note" id="lanCap" style="margin:4px 0 0">同一个 Wi-Fi</figcaption></figure>
+        <figure id="tsFig" hidden style="margin:0;text-align:center"><img id="tsQR" alt="Tailscale 二维码" style="width:168px;height:168px;image-rendering:pixelated;background:#fff;border-radius:8px"><figcaption class="note" style="margin:4px 0 0">Tailscale（任何网络）</figcaption></figure>
+      </div>
+      <div style="flex:1 1 260px;min-width:0">
+        <p class="note" style="margin:0 0 6px">地址（点一下复制）：</p>
+        <p style="margin:0 0 4px;word-break:break-all"><a href="#" id="lanUrl"></a></p>
+        <p style="margin:0 0 10px;word-break:break-all"><a href="#" id="lanUrl2"></a></p>
+        <p class="note" id="tsRow" style="margin:0 0 10px;word-break:break-all">Tailscale：<a href="#" id="tsUrl"></a></p>
+        <p class="note" id="tsHint" style="margin:0 0 10px">在 eduroam 这类校园、公共 Wi-Fi 上手机连不上时：Mac 和 iPhone 都装 Tailscale、登录同一个账号，回到这里会多出一个 Tailscale 二维码，换任何网络（包括手机蜂窝数据）都能用。</p>
+        <p class="note" style="margin:0">在 Safari 里打开后，点「分享 → 添加到主屏幕」，就像一个 App；手机上点「快速取词」，可以设置 Safari 书签和分享菜单取词。Mac 要开着、不睡眠，「语境词本」要在运行。链接里带了配对码，只发给自己的设备；「换一个新链接」会让旧链接失效。第一次打开时 macOS 可能问是否允许接入连接，选「允许」。</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="panel" id="mobp" hidden>
+    <label class="l">在手机上快速取词：设置一次，以后不用复制粘贴。</label>
+    <p style="margin:10px 0 4px"><b>Safari 网页里：选中单词，点一下书签，自动带上整句记录</b></p>
+    <ol class="how">
+      <li><button id="mobBmCopy" style="flex:0 0 auto">复制书签代码</button></li>
+      <li>在 Safari 里随便打开一个网页，点「分享 → 添加书签」，存到「个人收藏」。</li>
+      <li>打开「书签」，点「编辑」，选中刚才那个书签：名称改成「＋词本」，地址整段删掉，粘贴刚复制的代码，存好。</li>
+      <li>以后看英文网页时，长按选中生词，点地址栏，在「个人收藏」里点「＋词本」。</li>
+    </ol>
+    <p style="margin:14px 0 4px"><b>图书、PDF、微信等其他 App 里：选中文字 → 分享 → 「记到语境词本」</b></p>
+    <ol class="how">
+      <li><button id="mobUrlCopy" style="flex:0 0 auto">复制取词地址</button></li>
+      <li>打开「快捷指令」App，点「＋」新建，名称填「记到语境词本」。</li>
+      <li>点右下角的 ⓘ，打开「在共享表单中显示」，接收类型只留「文本」。</li>
+      <li>添加操作「URL 编码」，编码的内容选「快捷指令输入」。</li>
+      <li>添加操作「打开 URL」，URL 里先粘贴刚复制的地址，紧接着在末尾插入变量「URL 编码的文本」。</li>
+      <li>以后在任何 App 里选中<b>整句话</b>（只选一个词就没有语境），点「分享」，选「记到语境词本」，再点句子里的生词。</li>
+    </ol>
+    <p style="margin:14px 0 4px"><b>Apple 图书（分享菜单里没有快捷指令）：选中整句 → 拷贝 → 轻点两下手机背面</b></p>
+    <ol class="how">
+      <li>「设置 → 辅助功能 → 触控 → 轻点背面 → 轻点两下」，选「记到语境词本」。</li>
+      <li>在图书里选中整句，点「拷贝」，再轻点两下手机背面：快捷指令没有收到分享内容时会读剪贴板，词本打开后点生词即可（图书自动加的引号和「摘录来自…」会被去掉）。</li>
+    </ol>
+    <p class="note" id="mobMsg"></p>
+    <div class="row"><button id="mobClose" style="flex:0 0 auto">关闭</button></div>
+  </div>
+
+  <div class="panel" id="bmp" hidden>
+    <label class="l">网页划词按钮：在任何网页上选中生词，点一下这个书签，它会把生词连同所在句子复制下来，并打开词本；粘贴后自动记录（开启「自动粘贴」时连粘贴都省了）。</label>
+    <p style="margin:6px 0">把这个红色按钮拖到浏览器书签栏 → <a class="bm" id="bmLink" href="#" draggable="true">＋语境词本</a></p>
+    <p class="note">第一次点时浏览器会问「是否打开语境词本」，选允许（可勾选“始终允许”）。</p>
+    <div class="row"><button id="bmCopy" style="flex:0 0 auto">复制书签代码</button><button id="bmClose" style="flex:0 0 auto">关闭</button></div>
+  </div>
+
+  <div class="panel" id="imp" hidden>
+    <label class="l" for="impFile">导入欧路生词本导出的文件（.csv / .txt / .xml）、Claude 网页版语境词本「导出 CSV」的文件，或快捷指令记录的「语境单词本」txt（可一次多选）；也可以把内容粘贴到下面</label>
+    <input type="file" id="impFile" accept=".csv,.txt,.xml,.tsv" multiple>
+    <textarea id="impText" style="margin-top:8px;font-family:-apple-system,system-ui,sans-serif;font-size:14px" placeholder="每行一个词也可以。若某一列是例句/语境句，会自动识别并直接判断语境义；没有例句的词不会导入：语境词本要靠原句判断意思。"></textarea>
+    <div class="row" style="margin-top:8px"><button class="go" id="impGo">开始导入</button><button id="impStop" hidden>停止</button><button id="impClose">关闭</button></div>
+    <div class="prog" id="impProg"></div>
+  </div>
+
+  <div id="list" class="grid"></div>
+  <p class="foot" id="foot"></p>
+</div></section>
+
+<script>
+{
+const $=s=>document.querySelector(s);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const clone=o=>JSON.parse(JSON.stringify(o));
+const fmtD=t=>{const d=new Date(t);return (d.getMonth()+1)+'月'+d.getDate()+'日'};
+const keyOf=w=>{let k=w.toLowerCase().trim().replace(/\s+/g,'_').replace(/[^a-z0-9_\-~:@+]/g,'');if(!k){let h=0;for(const c of w)h=(h*31+c.charCodeAt(0))|0;k='x'+Math.abs(h)}return k.slice(0,120)};
+const lsGet=k=>{try{return localStorage.getItem(k)}catch(e){return null}};
+const lsSet=(k,v)=>{try{localStorage.setItem(k,v)}catch(e){}};
+/* bridge to the Swift shell; outside the app (plain browser) every call fails */
+const native=(cmd,arg={})=>{try{return window.webkit.messageHandlers.native.postMessage({cmd,...arg})}catch(e){return Promise.reject(new Error('请在「语境词本」应用里打开此页面。'))}};
+
+let wordsCol=null,mem=true,dl=null;
+let words=[];
+const st={q:'',sort:'recent',tab:'all',src:'',stat:''};
+const NONE='\u0000';
+const srcOf=e=>((e&&e.src)||'').trim();
+const hitSrc=e=>st.src===''||(st.src===NONE?!srcOf(e):srcOf(e)===st.src);
+const senseHit=s=>(s.ex||[]).some(hitSrc)&&(!st.stat||(st.stat==='hard'?hard(s):stOf(s)===st.stat));
+const kindOf=w=>w.kind||(/\s/.test(w.word)?'phrase':'word');
+const SKIP=new Set(['sth','sb','something','somebody','someone','one',"one's","sb's","sth's",'a','an','the','to','be','oneself']);
+const headOf=w=>(w.head||w.word.split(/\s+/).find(x=>!SKIP.has(x))||w.word.split(/\s+/)[0]||'').toLowerCase();
+let sel=[],toks=[];
+
+/* ---------- capture desk ---------- */
+const sent=$('#sent'),wordIn=$('#word'),srcIn=$('#src'),go=$('#go');
+srcIn.value=lsGet('vb-src')||'';
+let sents=[];
+const jobs=[];let running=false,pending=0;
+function tokenize(){
+  const s=sent.value;toks=[];sel=[];sents=[];let html='';
+  const segs=[];
+  for(const m of s.matchAll(/[^.!?…。！？\n]+(?:[.!?…。！？]+["”’)\]]*)?|[.!?…。！？]+|\n+/g)){
+    const p=segs[segs.length-1];
+    if(p&&ABBR.test(p.t)&&!/^\n/.test(m[0]))p.t+=m[0];else segs.push({t:m[0],index:m.index});
+  }
+  for(const m of segs){
+    const seg=m.t;if(!/[A-Za-z]/.test(seg)){html+=esc(seg);continue}
+    const si=sents.push(seg.trim())-1;const re=/[A-Za-z]+(?:['’\-][A-Za-z]+)*/g;let t,last=0;
+    while((t=re.exec(seg))){html+=esc(seg.slice(last,t.index))+`<button class="t" data-i="${toks.length}">${esc(t[0])}</button>`;toks.push({w:t[0],s:si,o:m.index+t.index});last=t.index+t[0].length}
+    html+=esc(seg.slice(last));
+  }
+  $('#toks').innerHTML=toks.length?html:'<span class="hint">粘贴后，这里的每个单词都可以点。</span>';
+  upd();
+}
+/* a period after these is not the end of a sentence (Mr. Smith, U.S. troops, e.g. this) */
+const ABBR=/(^|[^A-Za-z])(Mr|Mrs|Ms|Dr|Prof|St|Jr|Sr|Mt|vs|etc|Gov|Sen|Rep|Gen|Col|Lt|Capt|Inc|Co|Corp|Ltd|e\.g|i\.e|[A-Za-z])\.$/;
+function ctxOf(si){const s=sents[si]||'';return s.split(/\s+/).length<6?[sents[si-1],s,sents[si+1]].filter(Boolean).join(' '):s}
+const phr=$('#phr');
+function target(){return wordIn.value.trim()||sel.slice().sort((a,b)=>a-b).map(i=>toks[i].w).join(' ')}
+function upd(){
+  const t=target();
+  $('#target').innerHTML=t?`将记录：<b>${esc(t)}</b>${sent.value.trim()?'':' · 没有句子就无法判断语境义'}`:'';
+  go.disabled=!t||!sent.value.trim();
+}
+const narrow=()=>!!(window.matchMedia&&matchMedia('(max-width:600px)').matches);
+const saveDraft=()=>lsSet('vb-draft',sent.value);
+sent.addEventListener('input',()=>{tokenize();saveDraft()});
+sent.addEventListener('focus',()=>sent.classList.remove('cmp'));
+sent.addEventListener('blur',()=>{if(narrow()&&sent.value.trim())sent.classList.add('cmp')});
+sent.addEventListener('paste',e=>{
+  const raw=e.clipboardData&&e.clipboardData.getData('text');if(!raw)return;
+  e.preventDefault();handleText(raw,false);
+});
+let lastAuto='';
+/* 这段文字的来源（取词快捷键、网页划词按钮带来的书名或网站）：之后在这段里点别的词也沿用 */
+let textSrc=lsGet('vb-draft-src')||'';
+const srcPh=srcIn.placeholder;
+function setTextSrc(v){textSrc=v||'';lsSet('vb-draft-src',textSrc);srcIn.placeholder=textSrc?'本段来源：'+textSrc:srcPh}
+setTextSrc(textSrc);
+function handleText(raw,replace){
+  let txt=raw.replace(/\r/g,''),src='';
+  txt=txt.replace(/\n?@@([^\n]*)\s*$/,(m,x)=>{src=x.trim();return ''});
+  if(replace||src)setTextSrc(src);
+  txt=txt.replace(/([A-Za-z])-\n(?=[a-z])/g,'$1').replace(/([^\n])\n(?!\n)/g,'$1 ');
+  const marks=[];let clean='',last=0;
+  for(const m of txt.matchAll(/\[\[([^\]\n]{1,60})\]\]/g)){clean+=txt.slice(last,m.index);marks.push({at:clean.length,len:m[1].length});clean+=m[1];last=m.index+m[0].length}
+  clean+=txt.slice(last);
+  if(replace&&marks.length&&raw===lastAuto)marks.length=0;
+  if(replace)lastAuto=raw;
+  if(marks.length||replace)sent.value=clean;
+  else{const a=sent.selectionStart,b=sent.selectionEnd;sent.value=sent.value.slice(0,a)+clean+sent.value.slice(b);sent.selectionStart=sent.selectionEnd=a+clean.length}
+  tokenize();saveDraft();
+  for(const mk of marks){
+    const ids=toks.map((t,i)=>i).filter(i=>toks[i].o>=mk.at&&toks[i].o<mk.at+mk.len);if(!ids.length)continue;
+    const btns=ids.map(i=>document.querySelector(`.t[data-i="${i}"]`)).filter(Boolean);btns.forEach(b=>b.classList.add('wait'));
+    if(!pending)$('#result').innerHTML='<p class="empty">正在判断这个句子里的意思…</p>';
+    enqueue({s:ctxOf(toks[ids[0]].s),t:ids.map(i=>toks[i].w).join(' '),btns,src});
+  }
+  if(narrow())sent.blur();
+}
+wordIn.addEventListener('input',upd);
+srcIn.addEventListener('change',()=>lsSet('vb-src',srcIn.value));
+phr.addEventListener('change',()=>{sel=[];for(const b of document.querySelectorAll('.t.on'))b.classList.remove('on');upd()});
+$('#clr').onclick=()=>{setTextSrc('');sent.value='';wordIn.value='';tokenize();saveDraft();sent.classList.remove('cmp');sent.focus()};
+sent.value=lsGet('vb-draft')||'';tokenize();if(narrow()&&sent.value.trim())sent.classList.add('cmp');
+function enqueue(job){jobs.push(job);pending++;showPending();if(!running)work()}
+function showPending(){if(pending>1)$('#target').textContent=`还有 ${pending} 个词在判断中…`;else if(!pending)upd()}
+async function work(){
+  running=true;
+  while(jobs.length){const j=jobs.shift();
+    try{const r=await record(j.s,j.t,j.src||textSrc||srcIn.value.trim());showResult(r);j.btns.forEach(b=>{b.classList.remove('wait');b.classList.add('done');b.title=r.sense.zh})}
+    catch(e){j.btns.forEach(b=>{b.classList.remove('wait');b.classList.add('err');b.title='失败，可再点一次'});$('#result').innerHTML=`<p class="empty">${esc(errMsg(e))}</p>`;if(e&&e.fatal){jobs.forEach(x=>x.btns.forEach(b=>b.classList.remove('wait')));pending=0;jobs.length=0}}
+    pending=Math.max(0,pending-1);showPending();
+  }
+  running=false;
+}
+$('#toks').addEventListener('click',e=>{const b=e.target.closest('.t');if(!b)return;const i=+b.dataset.i;
+  if(phr.checked){const k=sel.indexOf(i);k<0?sel.push(i):sel.splice(k,1);b.classList.toggle('on',k<0);wordIn.value='';upd();return}
+  if(b.classList.contains('wait')||b.classList.contains('done'))return;
+  b.classList.remove('err');b.classList.add('wait');
+  if(!pending)$('#result').innerHTML='<p class="empty">正在判断这个句子里的意思…</p>';
+  enqueue({s:ctxOf(toks[i].s),t:toks[i].w,btns:[b]});
+});
+sent.addEventListener('keydown',e=>{if(e.key==='Enter'&&(e.metaKey||e.ctrlKey)&&!go.disabled){e.preventDefault();go.click()}});
+/* 在输入框里双击一个词，等同于点下面对应的词 */
+sent.addEventListener('dblclick',()=>{
+  const a=sent.selectionStart,z=sent.selectionEnd;if(z<=a)return;
+  const i=toks.findIndex(t=>t.o<z&&t.o+t.w.length>a);if(i<0)return;
+  const b=document.querySelector(`.t[data-i="${i}"]`);if(b)b.click();
+});
+go.addEventListener('click',()=>{
+  const t=target();if(!t||!sent.value.trim())return;
+  const ids=sel.slice().sort((a,b)=>a-b),btns=ids.map(i=>document.querySelector(`.t[data-i="${i}"]`)).filter(Boolean);
+  const s=ids.length?ctxOf(toks[ids[0]].s):(sents.find(x=>x.toLowerCase().includes(t.toLowerCase()))||sent.value.trim().slice(0,600));
+  btns.forEach(b=>{b.classList.remove('on','err');b.classList.add('wait')});
+  if(!pending)$('#result').innerHTML='<p class="empty">正在判断这个句子里的意思…</p>';
+  enqueue({s,t,btns});sel=[];wordIn.value='';upd();
+});
+function showResult(r){
+  const s=r.sense;
+  $('#result').innerHTML=`<span class="tag ${r.isNew?'':'same'}">${r.isNew?(r.created?(r.kind==='phrase'?'新短语':'新单词'):'新义项 #'+r.idx):'已有义项 #'+r.idx+' · 再次遇到'}</span>
+  <div class="hw">${esc(r.word)} <span class="ph">${esc(r.phonetic||'')}</span></div>
+  <p style="margin:8px 0 4px"><span class="pos">${esc(s.pos)}</span><span class="zh">${esc(s.zh)}</span>${s.phrase?`<span class="phr">${esc(s.phrase)}</span>`:''}<span class="en">${esc(s.en)}</span></p>
+  ${s.note?`<div class="note">${esc(s.note)}</div>`:''}
+  <p class="ex">${markS(r.ex.s,r.ex.t)}</p>`;
+}
+function markS(s,t){let h=esc(s);for(const w of String(t||'').split(/\s+/).filter(Boolean)){const q=esc(w).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');const re=new RegExp('\\b('+q+')\\b','i');
+  /* inflected forms: incumbent → Incumbents, fray → fraying, prepare → prepared */
+  if(re.test(h)){h=h.replace(re,'<mark>$1</mark>');continue}
+  const stem=q.length>4?q.replace(/(e|y)$/i,''):q;h=h.replace(new RegExp('\\b('+stem+'[a-z]{0,4})\\b','i'),'<mark>$1</mark>')}return h}
+function errMsg(e){return '出错了：'+(e&&e.message||e)}
+
+/* ---------- AI: contextual sense (via the Swift shell: local Ollama or Claude API) ---------- */
+async function ask(p){
+  let t;
+  try{t=await native('ai',{prompt:p})}
+  catch(e){const err=new Error(String(e&&e.message||e).replace(/^Error:\s*/,''));err.fatal=true;throw err}
+  const m=String(t||'').replace(/<think>[\s\S]*?<\/think>/g,'').match(/\{[\s\S]*\}/);
+  if(!m)throw new Error('AI 没有按格式回答，请再点一次。');
+  try{return JSON.parse(m[0])}catch(e){throw new Error('AI 的回答无法解析，请再点一次。')}
+}
+function sensesTxt(w){return w.senses.map((s,i)=>`  ${i+1}. ${s.pos} ${s.zh} — ${s.en}${s.phrase?' [in: '+s.phrase+']':''}`).join('\n')}
+function cands(t){
+  const f=t.toLowerCase().split(/\s+/)[0],p=f.slice(0,Math.min(4,f.length));
+  const sw=words.filter(w=>kindOf(w)==='word'&&(w.word===f||w.word.startsWith(p)||f.startsWith(w.word.slice(0,4)))).slice(0,5);
+  const ph=words.filter(w=>kindOf(w)==='phrase'&&w.word.split(/\s+/).some(x=>x===f||(x.length>3&&x.startsWith(p)))).slice(0,5);
+  return [...sw,...ph];
+}
+const RULES=`Return ONLY JSON with keys:
+"lemma": the dictionary entry for THE TARGET WORD ITSELF, lowercase. It must contain the target word (or its base form); ignore other expressions in the sentence that do not include the target. If in this sentence the target itself is part of a phrasal verb, idiom or fixed expression whose meaning is not just the word on its own (run out of, look forward to, take sth for granted, in terms of), give the WHOLE expression in dictionary form (base verb, "sth/sb" for open slots) as lemma. Otherwise the single word's base form (ran→run, studies→study).
+"target": the word(s) exactly as written in the sentence that this entry covers (must include the target the user looked up).
+"kind": "phrase" for such an expression, otherwise "word". Use "phrase" ONLY for an established expression that a learner's dictionary (Oxford, Cambridge, Longman) lists as a phrasal verb, idiom or fixed phrase, usually 2-5 words, whose meaning differs from the target word alone. Never turn a clause or a one-off word combination into a phrase; if the target's own meaning is what matters, it is a "word".
+"head": for a phrase, the single word a learner's dictionary files it under, base form (run out of → run, look forward to → look, take sth for granted → granted or take, whichever the dictionary uses); for a word, the lemma itself.
+"phonetic": British IPA of the lemma in slashes for a single word; "" for a phrase.
+"pos": part of speech as used here (n. v. adj. adv. prep. conj. phr.).
+"zh": the meaning IN THIS SENTENCE ONLY, concise Chinese (max 16 characters). Do not list other meanings.
+"en": a learner-friendly English definition of this sense (max 14 words).
+"note": optional very short Chinese usage note (max 16 characters), else "".
+"match": if this sense is the same meaning as one of the user's existing senses of the SAME entry (same lemma) listed above, its number; otherwise null. Treat it as the same sense when a learner's dictionary would list both uses under the same numbered sense.`;
+async function record(s,t,src,mine){
+  const cs=cands(t);
+  const ex=cs.length?'The user\'s existing entries (only senses they met before):\n'+cs.map(w=>w.word+':\n'+sensesTxt(w)).join('\n'):'The user has no existing entries for similar words.';
+  const p=`You help a Chinese learner of English keep a contextual vocabulary notebook.\nSentence: """${s}"""\nTarget word(s) the user looked up: "${t}"\n${mine?`The learner's own quick note on what it means here: "${mine}" (use it to confirm which sense; still answer in the format below).\n`:''}${ex}\n\n${RULES}`;
+  let r=await ask(p);
+  const stem=x=>x.toLowerCase().replace(/[’']/g,"'").slice(0,Math.max(3,Math.min(5,x.length-2)));
+  const tw=t.toLowerCase().split(/\s+/).filter(Boolean);
+  const okLemma=l=>{const lw=String(l||'').toLowerCase().split(/\s+/);return tw.every(x=>lw.some(y=>y.startsWith(stem(x))||x.startsWith(y.slice(0,Math.max(3,y.length-2)))))};
+  const okTarget=v=>{const vw=String(v||'').toLowerCase().replace(/[^a-z'’\s-]/g,' ').split(/\s+/);return tw.every(x=>vw.includes(x))};
+  const ok=x=>okTarget(x.target)||okLemma(x.lemma);
+  if(!ok(r)){
+    const r2=await ask(p+`\n\nIMPORTANT: your previous answer used the lemma "${r.lemma}", which does not contain the target "${t}". Answer about "${t}" itself: its meaning in this sentence. Use a phrase only if "${t}" is part of it.`);
+    r=ok(r2)?r2:{...r2,lemma:t.toLowerCase(),kind:/\s/.test(t)?'phrase':'word'};
+  }
+  if(r.kind==='phrase'||/\s/.test(String(r.lemma||'').trim())){
+    const v=await ask(`Sentence: """${s}"""\nThe learner looked up "${t}". A first pass filed it under the phrase "${r.lemma}" (meaning here: ${r.zh} / ${r.en}).\nCheck: is "${r.lemma}" an established phrase (phrasal verb, idiom or fixed expression) listed in learner's dictionaries such as Oxford, Cambridge or Longman, AND is its meaning here different from what "${t}" means on its own?\nIf both are true return ONLY {"keep": true}.\nOtherwise return ONLY {"keep": false, ...} with the full entry for the single word "${t}" in the format below, kind "word".\n${ex}\n\n${RULES}`).catch(()=>({keep:true}));
+    if(v&&v.keep===false&&v.lemma&&!/\s/.test(String(v.lemma).trim()))r={...v,kind:'word'};
+  }
+  const lemma=String(r.lemma||t).toLowerCase().replace(/\s+/g,' ').trim().slice(0,80)||t.toLowerCase();
+  const kind=r.kind==='phrase'||/\s/.test(lemma)?'phrase':'word';
+  let entry=words.find(w=>w.word===lemma);
+  let match=Number.isInteger(r.match)?r.match:null;
+  if(entry&&!cs.includes(entry)){
+    const m=await ask(`Sentence: """${s}"""\nThe word "${t}" here means: ${r.zh} (${r.en}).\nExisting senses of "${lemma}":\n${sensesTxt(entry)}\nReturn ONLY JSON {"match": number of the same sense, or null if it is a different meaning}.`);
+    match=Number.isInteger(m.match)?m.match:null;
+  }
+  const now=Date.now(),e={s,t,src,at:now};
+  const doc=entry?clone(entry):{word:lemma,kind,phonetic:kind==='phrase'?'':(r.phonetic||''),senses:[],first:now,total:0};
+  doc.kind=kind;
+  if(kind==='phrase'&&!doc.head)doc.head=String(r.head||'').toLowerCase().trim()||headOf({word:lemma});
+  delete doc.id;
+  let sense,idx,isNew=false;
+  if(entry&&match&&match>=1&&match<=doc.senses.length){idx=match;sense=doc.senses[idx-1];sense.ex=[e,...(sense.ex||[])].slice(0,8);sense.n=(sense.n||1)+1;sense.last=now}
+  else{isNew=true;sense={pos:r.pos||'',zh:r.zh||'',en:r.en||'',phrase:'',note:r.note||'',mine:mine||'',ex:[e],n:1,first:now,last:now};doc.senses.push(sense);idx=doc.senses.length}
+  if(!doc.phonetic&&r.phonetic&&kind==='word')doc.phonetic=r.phonetic;
+  doc.last=now;doc.total=(doc.total||0)+1;
+  await saveWord(doc);
+  return {word:doc.word,kind,phonetic:doc.phonetic,sense,idx,isNew,created:!entry,ex:e};
+}
+
+/* ---------- one-time move: phrase senses kept under a word become their own entries ---------- */
+let migrated=false;
+async function migratePhrases(){
+  if(migrated||mem)return;migrated=true;
+  const byId=new Map(words.map(w=>[w.id,clone(w)])),changed=new Set();
+  for(const w of words){
+    if(kindOf(w)==='phrase'){if(!w.kind){byId.get(w.id).kind='phrase';changed.add(w.id)}continue}
+    const ps=w.senses.filter(s=>s.phrase&&s.phrase.trim());if(!ps.length)continue;
+    const src=byId.get(w.id);src.senses=src.senses.filter(s=>!(s.phrase&&s.phrase.trim()));
+    src.total=Math.max(src.senses.reduce((a,s)=>a+(s.n||1),0),0);changed.add(w.id);
+    for(const s of ps){
+      const lem=s.phrase.trim().toLowerCase().replace(/\s+/g,' '),id=keyOf(lem);
+      let p=byId.get(id);if(!p){p={id,word:lem,kind:'phrase',phonetic:'',senses:[],first:s.first||Date.now(),last:0,total:0};byId.set(id,p)}
+      p.kind='phrase';p.senses.push({...clone(s),phrase:''});p.total=(p.total||0)+(s.n||1);p.last=Math.max(p.last||0,s.last||0);changed.add(id);
+    }
+  }
+  for(const id of changed){const d=byId.get(id);delete d.id;
+    try{if(!d.senses.length)await wordsCol.doc(id).delete();else await wordsCol.doc(id).set(d)}catch(e){}}
+}
+
+/* ---------- storage (local: localStorage → data.json via the shell) ---------- */
+function persistWords(){lsSet('yj-words',JSON.stringify(words))}
+wordsCol={doc:id=>({
+  async set(d){const o={id,...clone(d)};const i=words.findIndex(w=>w.id===id);i<0?words.push(o):words[i]=o;persistWords();render()},
+  async delete(){words=words.filter(w=>w.id!==id);persistWords();render()}
+})};
+async function saveWord(doc){
+  const id=keyOf(doc.word);
+  if(mem){const i=words.findIndex(w=>w.id===id);const o={id,...doc};i<0?words.push(o):words[i]=o;render();return}
+  await wordsCol.doc(id).set(doc);
+}
+async function delWord(id){if(mem){words=words.filter(w=>w.id!==id);render();return}await wordsCol.doc(id).delete()}
+
+/* ---------- list ---------- */
+const list=$('#list');
+function render(){
+  const n=words.length,np=words.filter(w=>kindOf(w)==='phrase').length,ns=words.reduce((a,w)=>a+w.senses.length,0),mul=words.filter(w=>w.senses.length>1).length;
+  $('#stats').textContent=n?`${n-np} 个单词 · ${np} 个短语 · ${ns} 个义项 · ${mul} 个多义词`:'';
+  renderSources();
+  rvBadge();
+  if(st.tab==='review')return renderReview();
+  const q=st.q.toLowerCase();
+  byHead=new Map();for(const w of words)if(kindOf(w)==='phrase'&&w.senses.some(senseHit)){const k=headOf(w);if(!byHead.has(k))byHead.set(k,[]);byHead.get(k).push(w)}
+  const txt=w=>w.word+' '+w.senses.map(s=>s.zh+' '+s.en+' '+s.phrase).join(' ');
+  const hitQ=w=>!q||txt(w).toLowerCase().includes(q)||(kindOf(w)==='word'&&(byHead.get(w.word)||[]).some(p=>txt(p).toLowerCase().includes(q)));
+  /* a phrase is listed only as itself: no stand-in card for its head word when that word was never looked up */
+  const nestHit=w=>(byHead.get(w.word)||[]).length>0;
+  let a=words.filter(w=>(w.senses.some(senseHit)||(kindOf(w)==='word'&&nestHit(w)))&&(st.tab!=='multi'||w.senses.length>1)&&(st.tab!=='word'||kindOf(w)==='word')&&(st.tab!=='phrase'||kindOf(w)==='phrase')&&hitQ(w));
+  const so={recent:(x,y)=>(y.last||0)-(x.last||0),alpha:(x,y)=>x.word.localeCompare(y.word),most:(x,y)=>(y.total||0)-(x.total||0),senses:(x,y)=>y.senses.length-x.senses.length}[st.sort];
+  a.sort(so);
+  list.innerHTML=a.map(card).join('')||`<p class="empty">${n?'没有匹配的词。':'还没有记录。在上面粘贴一个句子，点选你查的词试试。'}</p>`;
+  $('#foot').textContent=n?'点「编辑」可修改释义；同一义项最多保留 8 个例句。':'';
+}
+let byHead=new Map();
+function nested(w){
+  const ps=byHead.get(w.word)||[];if(!ps.length)return '';
+  return `<div class="nest"><div class="nl">短语</div>${ps.map(p=>`<div class="np"><button class="pl" data-a="go" data-w="${esc(p.word)}">${esc(p.word)}</button>${p.senses.filter(senseHit).map(s=>{const e=(s.ex||[]).find(hitSrc)||(s.ex||[])[0];return `<div><span class="pos">${esc(s.pos)}</span><span class="zh">${esc(s.zh)}</span> <span class="en" style="display:inline">${esc(s.en)}</span></div>${e&&e.s?`<p class="ex">${markS(e.s,e.t)}</p>`:''}`}).join('')}</div>`).join('')}</div>`;
+}
+function card(w){
+  const isP=kindOf(w)==='phrase';
+  const hw=isP?words.find(x=>kindOf(x)==='word'&&x.word===headOf(w)):null;
+  const rel=isP&&hw?[hw]:[];
+  return `<article class="card${isP?' ph':''}" data-id="${esc(w.id)}"><header><h3 class="hw">${esc(w.word)}</h3>${isP?'<span class="kind">短语</span>':''}<span class="ph">${esc(w.phonetic||'')}</span><span class="meta">查过 ${w.total||1} 次 · ${w.senses.length} 个义项${!isP&&(byHead.get(w.word)||[]).length?' · '+byHead.get(w.word).length+' 个短语':''} ${isP?'<button class="link" data-a="toword">不是短语</button>':''}<button class="link" data-a="delw">删除</button></span></header>
+  <ol class="senses">${w.senses.map((s,i)=>{if(!senseHit(s))return '';const all=s.ex||[],ex=st.src===''?all:[...all.filter(hitSrc),...all.filter(x=>!hitSrc(x))],e=ex[0]||{};return `<li data-i="${i}"><div><span class="pos">${esc(s.pos)}</span><span class="zh">${esc(s.zh)}</span>${s.phrase?`<span class="phr">${esc(s.phrase)}</span>`:''}<span class="en">${esc(s.en)}</span>${s.note?`<span class="note">${esc(s.note)}</span>`:''}${s.mine?`<span class="note" style="display:block">我的笔记：${esc(s.mine)}</span>`:''}</div>
+  ${e.s?`<p class="ex">${markS(e.s,e.t)}</p>`:''}
+  <div class="src">${e.src?`<span>${esc(e.src)}</span>`:''}<span>${fmtD(s.last||e.at||Date.now())}</span>${(s.n||1)>1?`<span>遇到 ${s.n} 次</span>`:''}<span class="stt ${stOf(s)}">${ST_LABEL[stOf(s)]}</span>${s.rv&&!s.rv.known?`<span>复习：${s.rv.due<dayEnd()?'今天':fmtD(s.rv.due)}</span>`:''}<button class="link" data-a="known">${s.rv&&s.rv.known?'恢复复习':'已掌握'}</button><button class="link" data-a="edit">编辑</button><button class="link" data-a="dels">删除义项</button></div>
+  ${ex.length>1?`<details class="more"><summary>另外 ${ex.length-1} 个例句</summary>${ex.slice(1).map(x=>`<p class="ex">${markS(x.s,x.t)}</p><div class="src">${x.src?`<span>${esc(x.src)}</span>`:''}<span>${fmtD(x.at)}</span></div>`).join('')}</details>`:''}${histHtml(s)}</li>`}).join('')}</ol>${isP?'':nested(w)}${rel.length?`<div class="rel">${isP?'所属单词':'相关短语'}${rel.map(x=>`<button data-a="go" data-w="${esc(x.word)}">${esc(x.word)}</button>`).join('')}</div>`:''}</article>`;
+}
+list.addEventListener('click',async e=>{
+  const b=e.target.closest('button[data-a]');if(!b)return;
+  if(st.tab==='review')return;
+  const a=b.dataset.a;
+  if(a==='go'){st.q=b.dataset.w;$('#q').value=st.q;st.tab='all';for(const x of $('#tabs').children)x.classList.toggle('on',x.dataset.t==='all');render();list.scrollIntoView({behavior:'smooth'});return}
+  const c=b.closest('.card'),w=words.find(x=>x.id===c.dataset.id);if(!w)return;
+  if(a==='toword'){
+    if(c.querySelector('.fix'))return;
+    const ts={};for(const s of w.senses)for(const e of s.ex||[])if(e.t&&!/\s/.test(e.t.trim())){const k=e.t.trim().toLowerCase();ts[k]=(ts[k]||0)+1}
+    const sug=Object.entries(ts).sort((x,y)=>y[1]-x[1])[0]?.[0]||w.word.split(/\s+/).pop();
+    c.querySelector('header').insertAdjacentHTML('afterend',`<div class="row fix" style="margin-top:10px"><div><label class="l">改为单词（填词典原形）</label><input type="text" value="${esc(sug)}" autocapitalize="off" spellcheck="false"></div><button class="go mini" data-a="towordGo" style="flex:0 0 auto">改为单词</button><button class="mini" data-a="fixX" style="flex:0 0 auto">取消</button></div>`);
+    c.querySelector('.fix input').focus();return;
+  }
+  if(a==='fixX'){c.querySelector('.fix')?.remove();return}
+  if(a==='towordGo'){
+    const lem=c.querySelector('.fix input').value.trim().toLowerCase().replace(/\s+/g,' ');if(!lem)return;
+    b.disabled=true;
+    const tid=keyOf(lem),ex=words.find(x=>x.id===tid);
+    const d=ex?clone(ex):{word:lem,kind:'word',phonetic:'',senses:[],first:w.first||Date.now(),last:0,total:0};
+    delete d.id;d.kind=/\s/.test(lem)?'phrase':'word';
+    for(const s of w.senses)d.senses.push({...clone(s),phrase:''});
+    d.total=(d.total||0)+(w.total||w.senses.length);d.last=Math.max(d.last||0,w.last||0);
+    try{await saveWord(d);if(tid!==w.id)await delWord(w.id)}catch(err){b.disabled=false;b.textContent='失败，重试'}
+    return;
+  }
+  if(a==='delw'){if(b.dataset.sure){await delWord(w.id)}else{b.dataset.sure=1;b.textContent='确认删除？'}return}
+  const li=b.closest('li'),i=+li.dataset.i;
+  if(a==='known'){b.disabled=true;await setKnown({w,i},!(w.senses[i].rv&&w.senses[i].rv.known));return}
+  if(a==='dels'){if(!b.dataset.sure){b.dataset.sure=1;b.textContent='确认？';return}const d=clone(w);delete d.id;d.senses.splice(i,1);if(!d.senses.length)return delWord(w.id);await saveWord(d);return}
+  if(a==='edit'){
+    const zh=li.querySelector('.zh'),en=li.querySelector('.en');
+    /* 卡片上显示的那条例句（和渲染时同样的排序） */
+    const all=w.senses[i].ex||[],shown=(st.src===''?all:[...all.filter(hitSrc),...all.filter(x=>!hitSrc(x))])[0],ei=all.indexOf(shown);
+    if(b.dataset.on){
+      const d=clone(w);delete d.id;d.senses[i].zh=zh.textContent.trim();d.senses[i].en=en.textContent.trim();
+      const si=li.querySelector('.srcEd');if(si&&ei>=0)d.senses[i].ex[ei].src=si.value.trim().slice(0,60);
+      b.dataset.on='';await saveWord(d);return}
+    b.dataset.on=1;b.textContent='保存';zh.contentEditable=true;en.contentEditable=true;
+    if(ei>=0){
+      const box=li.querySelector('.src'),si=document.createElement('input');
+      si.type='text';si.className='srcEd';si.setAttribute('list','srcList');si.placeholder='来源：输入，或从已有来源中选';si.value=shown.src||'';
+      si.addEventListener('keydown',ev=>{if(ev.key==='Enter'){ev.preventDefault();b.click()}});
+      box.prepend(si);const old=box.querySelector('span');if(old&&old.textContent===(shown.src||''))old.hidden=true;
+    }
+    zh.focus();
+  }
+});
+
+/* ---------- study: 背诵 (spaced repetition) · 测验 · 拼写, one card per sense, always shown in its own sentence ---------- */
+const DAY=864e5;
+/* a study day starts at 4:00, so studying after midnight still counts as the same evening */
+const dayStart=(t=Date.now())=>{const d=new Date(t-4*36e5);d.setHours(4,0,0,0);return d.getTime()};
+const dayEnd=()=>dayStart()+DAY;
+let rv={q:null,cur:null,shown:false,done:0,extra:0,again:new Map(),mode:'home'};
+let qz={cur:null,opts:[],picked:null,score:0,total:0},sp={cur:null,done:false,ok:false,val:'',score:0,total:0};
+const rvNewMax=()=>+(lsGet('vb-rv-new')||20);
+/* learning status of a sense: new → learn → master (interval ≥ 21 days); known = 手动「已掌握」, never reviewed again */
+const stOf=s=>!s.rv?'new':s.rv.known?'known':s.rv.ivl>=21?'master':'learn';
+const ST_LABEL={new:'未学',learn:'学习中',master:'已掌握',known:'免复习'};
+const hard=s=>(s.rv&&s.rv.lapses>0)||(s.bad||0)>0;
+/* every study event is kept on the sense (last 30): 背诵 s / 测验 q / 拼写 p / 已掌握 m */
+function logEv(s,k,r){s.h=[...(s.h||[]),[Date.now(),k,r]].slice(-30)}
+function rvItems(){
+  const o=[];
+  for(const w of words)w.senses.forEach((s,i)=>{if(senseHit(s))o.push({id:w.id,i,w,s})});
+  return o;
+}
+function dayLog(){
+  const t0=dayStart(),days=new Set();let learned=0,reviewed=0;
+  for(const w of words)for(const s of w.senses){
+    for(const [ts] of s.h||[])days.add(dayStart(ts));
+    if(s.rv&&s.rv.last)days.add(dayStart(s.rv.last));
+    if(s.rv&&s.rv.last>=t0){if(s.rv.first>=t0)learned++;else reviewed++}
+  }
+  let n=0,t=t0;if(!days.has(t))t-=DAY;   /* not studied yet today: the streak is not broken */
+  while(days.has(t)){n++;t-=DAY}
+  return {learned,reviewed,streak:n};
+}
+function rvCounts(){
+  const all=rvItems(),t0=dayStart();
+  const due=all.filter(x=>x.s.rv&&!x.s.rv.known&&x.s.rv.due<dayEnd());
+  const fresh=all.filter(x=>!x.s.rv);
+  const newToday=words.reduce((a,w)=>a+w.senses.filter(s=>s.rv&&s.rv.first>=t0).length,0);
+  const newLeft=Math.max(0,Math.min(fresh.length,rvNewMax()+rv.extra-newToday));
+  const mastered=all.filter(x=>['master','known'].includes(stOf(x.s))).length;
+  return {all,due,fresh,newLeft,mastered,total:all.length};
+}
+function rvBadge(){
+  const c=rvCounts(),n=c.due.length+c.newLeft;
+  $('#tabs [data-t=review]').textContent='背单词'+(n?` (${n})`:'');
+  const g=$('#rvGo');g.hidden=!n||st.tab==='review';g.textContent=`今天要背 ${n} 个 →`;
+}
+/* next state for a rating; 1 = 忘了, 2 = 模糊, 3 = 记得, 4 = 很熟 */
+function rvNext(r0,g){
+  const r=r0?{...r0}:{ivl:0,ef:2.5,reps:0,lapses:0,first:Date.now()};
+  if(g===1){r.reps=0;r.lapses=(r.lapses||0)+1;r.ef=Math.max(1.3,r.ef-.2);r.ivl=0}
+  else{
+    if(g===2){r.ivl=r.reps===0?1:Math.max(r.ivl+1,Math.round(r.ivl*1.2));r.ef=Math.max(1.3,r.ef-.15)}
+    if(g===3)r.ivl=r.reps===0?2:r.reps===1?4:Math.max(r.ivl+1,Math.round(r.ivl*r.ef));
+    if(g===4){r.ivl=r.reps===0?4:Math.max(r.ivl+2,Math.round(r.ivl*r.ef*1.3));r.ef+=.15}
+    r.ivl=Math.min(r.ivl,365);r.reps++;
+  }
+  r.last=Date.now();r.due=g===1?Date.now():dayStart()+r.ivl*DAY;
+  return r;
+}
+const dTxt=d=>d<30?d+' 天':d<365?Math.round(d/30)+' 个月':'1 年';
+const ivlTxt=g=>g===1?'再来一次':dTxt(rvNext(rv.cur&&rv.cur.s.rv,g).ivl);
+function rvBuild(){
+  const c=rvCounts();
+  const due=c.due.sort((a,b)=>a.s.rv.due-b.s.rv.due);
+  const fresh=c.fresh.sort((a,b)=>(a.s.first||0)-(b.s.first||0)).slice(0,c.newLeft);
+  const q=[...due];fresh.forEach((x,k)=>q.splice(Math.min(q.length,(k+1)*3),0,x));   /* mix new cards in among the reviews */
+  rv.q=q.map(x=>({id:x.id,i:x.i}));rv.again=new Map();rv.done=0;
+}
+function rvGet(k){if(!k)return null;const w=words.find(x=>x.id===k.id);const s=w&&w.senses[k.i];return s?{...k,w,s}:null}
+function rvPick(){while(rv.q.length){const x=rvGet(rv.q[0]);if(x&&!(x.s.rv&&x.s.rv.known))return x;rv.q.shift()}return null}
+function rvEx(s){const all=s.ex||[];return [...all.filter(hitSrc),...all.filter(x=>!hitSrc(x))]}
+const pick=a=>a[Math.random()*a.length|0];
+const shuffle=a=>{a=[...a];for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+/* the sentence with the word in it highlighted (or a hint when the form could not be found) */
+function ctx(w,s,{blank=false}={}){
+  const e=rvEx(s)[0]||{},isP=kindOf(w)==='phrase';
+  if(!e.s)return {html:'',form:w.word};
+  const ms=markS(e.s,e.t||w.word),m=ms.match(/<mark>([^<]*)<\/mark>/),form=m?m[1].replace(/&#39;/g,"'").replace(/&amp;/g,'&'):(e.t||w.word);
+  let h=ms;
+  if(blank)h=ms.replace(/<mark>[^<]*<\/mark>/g,'<mark class="gap">'+'＿'.repeat(3)+'</mark>');
+  const hint=!m&&!blank?`<div class="rvsrc">要回忆的${isP?'短语':'词'}：<b>${esc(e.t||w.word)}</b></div>`:'';
+  return {html:`<p class="rvs">${h}</p>${hint}${e.src?`<div class="rvsrc">${esc(e.src)}</div>`:''}`,form,found:!!m};
+}
+function statsBar(){
+  const c=rvCounts(),d=dayLog();
+  return `<div class="rvstats">${[[d.learned+d.reviewed,'今日已学'],[c.due.length,'待复习'],[c.mastered+' / '+c.total,'已掌握'],[d.streak+' 天','连续打卡']].map(([v,l])=>`<div><b>${v}</b><small>${l}</small></div>`).join('')}</div>
+  <div class="rvmodes" role="tablist"><button data-rv="mode" data-m="home" class="back" title="回到进度报告">‹ 报告</button>${[['study','背诵'],['quiz','测验'],['spell','拼写']].map(([m,t])=>`<button data-rv="mode" data-m="${m}" class="${rv.mode===m?'on':''}">${t}</button>`).join('')}</div>`;
+}
+function renderReview(){
+  $('#foot').textContent='';
+  if(rv.mode==='home'){list.innerHTML=`<div class="rv">${reportHtml()}</div>`;return}
+  const body=rv.mode==='quiz'?quizHtml():rv.mode==='spell'?spellHtml():studyHtml();
+  list.innerHTML=`<div class="rv">${statsBar()}${body}</div>`;
+  if(rv.mode==='spell'&&!sp.done){const i=$('#spIn');if(i){i.value=sp.val;setTimeout(()=>i.focus({preventScroll:true}),0)}}
+}
+/* ----- 进度报告（背单词首页） ----- */
+const RP_DAYS=14;
+function reportData(){
+  const all=rvItems(),total=all.length,t0=dayStart();
+  const days=[...Array(RP_DAYS)].map((_,k)=>t0-(RP_DAYS-1-k)*DAY);
+  const idx=t=>{const d=dayStart(t),k=days.indexOf(d);return k};
+  const nw=days.map(()=>0),rvw=days.map(()=>new Set());
+  let before=0;   /* learned before the chart window */
+  all.forEach((x,n)=>{const r=x.s.rv;if(!r||!r.first)return;
+    const k=idx(r.first);if(k>=0)nw[k]++;else if(r.first<days[0])before++;
+    const fd=dayStart(r.first),hs=(x.s.h||[]).filter(e=>e[1]==='s').map(e=>e[0]);
+    if(!hs.length&&r.last)hs.push(r.last);   /* reviews made before history was kept */
+    for(const ts of hs){const j=idx(ts);if(j>=0&&dayStart(ts)!==fd)rvw[j].add(n)}
+  });
+  let cum=before;
+  const rows=days.map((d,k)=>{cum+=nw[k];return {d,new:nw[k],rev:rvw[k].size,pct:total?cum/total*100:0}});
+  return {rows,total};
+}
+const fmtMD=t=>{const d=new Date(t);return (d.getMonth()+1)+'/'+d.getDate()};
+const niceMax=v=>{if(v<=4)return 4;const p=10**Math.floor(Math.log10(v)),m=v/p;return (m<=1?1:m<=2?2:m<=5?5:10)*p};
+/* 学习进度：已学过的义项占比（折线） */
+function lineChart(rows){
+  const W=420,H=190,L=36,R=10,T=14,B=24,iw=W-L-R,ih=H-T-B,n=rows.length;
+  const x=k=>L+(n<2?iw/2:k*iw/(n-1)),y=v=>T+ih-v/100*ih;
+  const grid=[0,25,50,75,100].map(v=>`<line class="gl" x1="${L}" x2="${W-R}" y1="${y(v)}" y2="${y(v)}"/><text class="ax" x="${L-6}" y="${y(v)+4}" text-anchor="end">${v}%</text>`).join('');
+  const pts=rows.map((r,k)=>`${x(k).toFixed(1)},${y(r.pct).toFixed(1)}`).join(' ');
+  const xl=rows.map((r,k)=>k%2===(n-1)%2?`<text class="ax" x="${x(k)}" y="${H-8}" text-anchor="middle">${k===n-1?'今天':fmtMD(r.d)}</text>`:'').join('');
+  const last=rows[n-1];
+  const hits=rows.map((r,k)=>`<rect class="hit" data-c="line" data-k="${k}" x="${x(k)-iw/(2*(n-1))}" y="${T}" width="${iw/(n-1)}" height="${ih}"/>`).join('');
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="近 ${n} 天已学过的义项占比，今天 ${last.pct.toFixed(1)}%">${grid}${xl}
+    <polyline class="ln" points="${pts}"/><circle class="dot" cx="${x(n-1)}" cy="${y(last.pct)}" r="4"/>
+    <text class="dl" x="${x(n-1)-8}" y="${y(last.pct)-10}" text-anchor="end">${last.pct.toFixed(1)}%</text>
+    <line class="xh" x1="0" x2="0" y1="${T}" y2="${T+ih}" visibility="hidden"/><circle class="hd" r="5" visibility="hidden"/>${hits}</svg>`;
+}
+/* 单词数量：每天新学 / 复习的义项数（分组柱） */
+function barChart(rows){
+  const W=420,H=190,L=36,R=10,T=14,B=24,iw=W-L-R,ih=H-T-B,n=rows.length;
+  const mx=niceMax(Math.max(1,...rows.map(r=>Math.max(r.new,r.rev)))),y=v=>T+ih-v/mx*ih,cw=iw/n,bw=Math.min(14,(cw-8)/2);
+  const grid=[0,.25,.5,.75,1].map(f=>`<line class="gl" x1="${L}" x2="${W-R}" y1="${y(mx*f)}" y2="${y(mx*f)}"/><text class="ax" x="${L-6}" y="${y(mx*f)+4}" text-anchor="end">${Math.round(mx*f)}</text>`).join('');
+  /* bar with rounded data-end, square at the baseline */
+  const bar=(x0,v,cls)=>{if(!v)return '';const h=ih*v/mx,r=Math.min(4,h,bw/2),yt=T+ih-h,x1=x0+bw;
+    return `<path class="${cls}" d="M${x0},${T+ih}V${yt+r}Q${x0},${yt} ${x0+r},${yt}H${x1-r}Q${x1},${yt} ${x1},${yt+r}V${T+ih}Z"/>`};
+  const bars=rows.map((r,k)=>{const cx=L+cw*k+cw/2;return bar(cx-bw-1,r.new,'b1')+bar(cx+1,r.rev,'b2')}).join('');
+  const xl=rows.map((r,k)=>k%2===(n-1)%2?`<text class="ax" x="${L+cw*k+cw/2}" y="${H-8}" text-anchor="middle">${k===n-1?'今天':fmtMD(r.d)}</text>`:'').join('');
+  const hits=rows.map((r,k)=>`<rect class="hit" data-c="bar" data-k="${k}" x="${L+cw*k}" y="${T}" width="${cw}" height="${ih}"/>`).join('');
+  return `<svg class="chart" viewBox="0 0 ${W} ${H}" role="img" aria-label="近 ${n} 天每天新学和复习的义项数">${grid}${xl}<line class="base" x1="${L}" x2="${W-R}" y1="${T+ih}" y2="${T+ih}"/>${bars}<rect class="hb" visibility="hidden"/>${hits}</svg>`;
+}
+let rpRows=[];
+function reportHtml(){
+  const c=rvCounts(),d=dayLog(),{rows,total}=reportData();rpRows=rows;
+  const k={master:0,learn:0,new:0};for(const x of c.all){const s=stOf(x.s);k[s==='known'?'master':s]++}
+  const pct=total?k.master/total*100:0,title=st.src===''?'全部词汇':st.src===NONE?'未注明来源':st.src;
+  const nWords=new Set(c.all.map(x=>x.id)).size,todo=c.newLeft,due=c.due.length,studied=d.learned+d.reviewed>0;
+  const seg=(v,cls)=>v?`<i class="${cls}" style="flex:${v}" title="${v}"></i>`:'';
+  const sum=rows.reduce((a,r)=>({n:a.n+r.new,r:a.r+r.rev}),{n:0,r:0});
+  return `<div class="rp">
+  <div class="rphead"><span class="sp"></span><span class="chip${studied?' on':''}">${studied?`今日已打卡 · 连续 ${d.streak} 天`:'今日尚未打卡'}</span></div>
+  <section class="rpcard">
+    <div class="rptop">
+      <div class="cover" aria-hidden="true"><span>${esc(title.slice(0,12))}</span></div>
+      <div class="rpinfo">
+        <div class="rpt"><h3>${esc(title)}</h3><span class="sp"></span><button class="link" data-rv="list">列表</button><label class="note">每天新词 <select id="rvNew">${[5,10,20,30,50,100].map(n=>`<option${n===rvNewMax()?' selected':''}>${n}</option>`).join('')}</select></label></div>
+        <p class="note" style="margin:2px 0 0">${nWords} 个词 · ${total} 个义项${st.src?'（按上方「来源」筛选）':''}</p>
+        <div class="pbar" role="img" aria-label="已掌握 ${k.master}，学习中 ${k.learn}，未学习 ${k.new}">${seg(k.master,'m')}${seg(k.learn,'l')}${seg(k.new,'n')}${total?'':'<i class="n" style="flex:1"></i>'}</div>
+        <div class="plg"><span><i class="m"></i>已掌握 <b>${k.master}</b></span><span><i class="l"></i>学习中 <b>${k.learn}</b></span><span><i class="n"></i>未学习 <b>${k.new}</b></span></div>
+      </div>
+    </div>
+    <div class="rpfoot">
+      <button class="num" data-rv="start"><b>${todo}</b><small>待学新词 ›</small></button>
+      <button class="num" data-rv="start"><b>${due}</b><small>待复习 ›</small></button>
+      <div class="num"><b>${pct.toFixed(1)}<em>%</em></b><small>完成度</small></div>
+      <span class="sp"></span>
+      <button data-rv="mode" data-m="quiz" class="rpbtn">练习</button>
+      <button class="go rpbtn big" data-rv="start">${todo+due?'开始学习':'加学 10 个新词'}</button>
+    </div>
+  </section>
+  <div class="rpcharts">
+    <section class="rpc"><div class="rpch"><h4>学习进度</h4><span class="note">已学过的义项占比 · 近 ${RP_DAYS} 天</span><span class="sp"></span><b>${(rows[rows.length-1]?.pct||0).toFixed(1)}%</b></div>${lineChart(rows)}</section>
+    <section class="rpc"><div class="rpch"><h4>单词数量</h4><span class="note">近 ${RP_DAYS} 天新学 ${sum.n} · 复习 ${sum.r}</span><span class="sp"></span><span class="lg"><i class="b1"></i>新词</span><span class="lg"><i class="b2"></i>复习</span></div>${barChart(rows)}</section>
+  </div>
+  <details class="more rptable"><summary>查看数据</summary><table><thead><tr><th>日期</th><th>新词</th><th>复习</th><th>已学过占比</th></tr></thead><tbody>${[...rows].reverse().map(r=>`<tr><td>${fmtMD(r.d)}</td><td>${r.new}</td><td>${r.rev}</td><td>${r.pct.toFixed(1)}%</td></tr>`).join('')}</tbody></table></details>
+  <div class="tip" id="rpTip" hidden></div>
+</div>`;
+}
+/* hover: crosshair + tooltip on the line, column highlight + tooltip on the bars */
+list.addEventListener('pointermove',e=>{
+  const h=e.target.closest('.hit'),tip=$('#rpTip');if(!tip)return;
+  for(const s of list.querySelectorAll('.chart')){const on=h&&h.closest('svg')===s;
+    s.querySelector('.xh')?.setAttribute('visibility','hidden');s.querySelector('.hd')?.setAttribute('visibility','hidden');s.querySelector('.hb')?.setAttribute('visibility','hidden')}
+  if(!h){tip.hidden=true;return}
+  const r=rpRows[+h.dataset.k];if(!r)return;
+  const svg=h.closest('svg'),x=+h.getAttribute('x')+(+h.getAttribute('width'))/2;
+  if(h.dataset.c==='line'){const pts=svg.querySelector('.ln').getAttribute('points').split(' ')[+h.dataset.k].split(',');
+    const xh=svg.querySelector('.xh');xh.setAttribute('x1',pts[0]);xh.setAttribute('x2',pts[0]);xh.setAttribute('visibility','visible');
+    const hd=svg.querySelector('.hd');hd.setAttribute('cx',pts[0]);hd.setAttribute('cy',pts[1]);hd.setAttribute('visibility','visible');
+    tip.innerHTML=`<b>${fmtMD(r.d)}</b><br>已学过 ${r.pct.toFixed(1)}%`;
+  }else{const hb=svg.querySelector('.hb');for(const a of ['x','y','width','height'])hb.setAttribute(a,h.getAttribute(a));hb.setAttribute('visibility','visible');
+    tip.innerHTML=`<b>${fmtMD(r.d)}</b><br><i class="b1"></i>新词 ${r.new}<br><i class="b2"></i>复习 ${r.rev}`}
+  const box=list.querySelector('.rp').getBoundingClientRect();tip.hidden=false;
+  const tw=tip.offsetWidth;let left=e.clientX-box.left+14;if(left+tw>box.width)left=e.clientX-box.left-tw-14;
+  tip.style.left=Math.max(0,left)+'px';tip.style.top=(e.clientY-box.top+14)+'px';
+});
+list.addEventListener('pointerleave',()=>{const t=$('#rpTip');if(t)t.hidden=true});
+/* ----- 背诵 ----- */
+function studyHtml(){
+  if(!rv.q)rvBuild();
+  rv.cur=rvPick();
+  const c=rvCounts(),left=rv.q.length,tot=left+rv.done;
+  const bar=`<div class="rvbar"><progress max="${tot||1}" value="${rv.done}"></progress><span>还剩 ${left}</span><span class="sp"></span>
+    <label>每天新词 <select id="rvNew">${[5,10,20,30,50,100].map(n=>`<option${n===rvNewMax()?' selected':''}>${n}</option>`).join('')}</select></label></div>`;
+  if(!rv.cur){
+    const d=dayLog(),next=c.all.filter(x=>x.s.rv&&!x.s.rv.known).map(x=>x.s.rv.due).sort((a,b)=>a-b)[0];
+    return `${bar}<div class="rvc rvdone"><h3 class="hw">${c.total?'今天的任务完成了':'还没有可以背的词'}</h3>
+      <p class="empty">${c.total?`今日新学 ${d.learned} 个，复习 ${d.reviewed} 个。`+(next?`下一批在 ${next<dayEnd()?'今天稍后':fmtD(next)}。`:''):'先在上面记录几个词，它们会按遗忘规律出现在这里。'}${st.src?'（只包括当前「来源」里的词）':''}</p>
+      <p class="row" style="justify-content:center">${c.fresh.length?`<button class="go" data-rv="more">再学 10 个新词</button>`:''}<button data-rv="mode" data-m="quiz" style="flex:0 0 auto">去做个测验</button></p></div>`;
+  }
+  const {w,s}=rv.cur,ex=rvEx(s),isP=kindOf(w)==='phrase',isNew=!s.rv,cx=ctx(w,s);
+  const front=cx.html||`<div class="rvw"><h3 class="hw">${esc(w.word)}</h3></div>`;
+  const ans=`<div class="rvans">${headHtml(w)}
+    <div><span class="pos">${esc(s.pos)}</span><span class="zh">${esc(s.zh)}</span><span class="en">${esc(s.en)}</span>${s.mine?`<span class="note" style="display:block">我的笔记：${esc(s.mine)}</span>`:''}</div>
+    ${w.senses.length>1?`<p class="note" style="margin:0">这个词你记过 ${w.senses.length} 个意思，这是第 ${rv.cur.i+1} 个。</p>`:''}
+    ${ex.length>1?`<details class="more"><summary>另外 ${ex.length-1} 个例句</summary>${ex.slice(1).map(x=>`<p class="ex">${markS(x.s,x.t)}</p>${x.src?`<div class="src"><span>${esc(x.src)}</span></div>`:''}`).join('')}</details>`:''}</div>`;
+  return `${bar}<div class="rvc"><div class="rvtop">${isNew?'<span class="rvtag">新</span>':`<span class="rvtag old">复习</span>`}<span class="sp"></span><button class="link" data-rv="known" title="这个义项已经掌握，以后不再出现（可在词表里撤销）">已掌握，不再复习${rv.shown?' <kbd>5</kbd>':''}</button></div>
+    ${front}
+    ${rv.shown?ans+`<div class="rvbtns">${[[1,'忘了'],[2,'模糊'],[3,'记得'],[4,'很熟']].map(([g,t])=>`<button data-rv="rate" data-r="${g}">${t}<small>${ivlTxt(g)}</small></button>`).join('')}</div><div class="rvkey">键盘：1 忘了 · 2 模糊 · 3 记得 · 4 很熟 · 5 已掌握 · R 朗读</div>`
+      :`<p class="note" style="margin:0">${cx.html?'句子里标出的'+(isP?'短语':'词')+'是什么意思？':'这个'+(isP?'短语':'词')+'是什么意思？'}想好了再看答案。</p><button class="go rvshow" data-rv="show">看答案</button><div class="rvkey">键盘：空格 看答案</div>`}
+  </div>`;
+}
+const headHtml=w=>`<div class="rvw"><h3 class="hw">${esc(w.word)}</h3>${kindOf(w)==='phrase'?'<span class="kind">短语</span>':''}<span class="ph">${esc(w.phonetic||'')}</span><button class="say" data-rv="say" data-w="${esc(w.word)}" title="朗读" aria-label="朗读">🔈</button></div>`;
+/* ----- 测验：四选一 ----- */
+function quizPool(){
+  const sc=lsGet('vb-qz-scope')||'learned',all=rvItems().filter(x=>x.s.zh);
+  return sc==='all'?all:sc==='hard'?all.filter(x=>hard(x.s)):all.filter(x=>x.s.rv);
+}
+function quizNew(){
+  const pool=quizPool();qz.picked=null;
+  if(!pool.length){qz.cur=null;return}
+  let x=pick(pool);if(qz.cur&&pool.length>1&&x.id===qz.cur.id&&x.i===qz.cur.i)x=pick(pool);
+  const c2e=(lsGet('vb-qz-mode')||'e2c')==='c2e',key=y=>c2e?y.w.word.toLowerCase():y.s.zh;
+  const seen=new Set([key(x)]),others=[];
+  for(const y of shuffle(rvItems()))if(y.s.zh&&!seen.has(key(y))&&others.length<3){seen.add(key(y));others.push(y)}
+  qz.cur={id:x.id,i:x.i};qz.opts=shuffle([x,...others]).map(y=>({id:y.id,i:y.i,t:c2e?y.w.word:`${y.s.pos?y.s.pos+' ':''}${y.s.zh}`}));
+}
+function quizHtml(){
+  if(!qz.cur||!rvGet(qz.cur))quizNew();
+  const mode=lsGet('vb-qz-mode')||'e2c',sc=lsGet('vb-qz-scope')||'learned';
+  const top=`<div class="rvbar"><select id="qzMode"><option value="e2c"${mode==='e2c'?' selected':''}>看句子选中文</option><option value="c2e"${mode==='c2e'?' selected':''}>看中文选单词</option></select>
+    <select id="qzScope"><option value="learned"${sc==='learned'?' selected':''}>背过的词</option><option value="all"${sc==='all'?' selected':''}>全部</option><option value="hard"${sc==='hard'?' selected':''}>易错词</option></select><span class="sp"></span><span>${qz.score} / ${qz.total}</span></div>`;
+  const x=rvGet(qz.cur);
+  if(!x)return top+`<div class="rvc rvdone"><p class="empty">${sc==='hard'?'还没有易错词，继续保持！':sc==='learned'?'还没有背过的词：先去「背诵」，或在上面选「全部」。':'词表里还没有词。'}</p></div>`;
+  const {w,s}=x,c2e=mode==='c2e',ans=qz.picked!=null;
+  const cx=ctx(w,s,{blank:c2e&&!ans});
+  const q=c2e?`<div class="rvq"><span class="pos">${esc(s.pos)}</span><span class="zh">${esc(s.zh)}</span></div>${cx.html}`
+    :`${cx.html||headHtml(w)}`;
+  const opts=qz.opts.map((o,k)=>{const right=o.id===qz.cur.id&&o.i===qz.cur.i,cls=ans?(right?'right':k===qz.picked?'wrong':''):'';
+    return `<button class="opt ${cls}" data-rv="opt" data-k="${k}"${ans?' disabled':''}>${esc(o.t)}<kbd>${k+1}</kbd></button>`}).join('');
+  return top+`<div class="rvc">${q}<div class="opts">${opts}</div>
+    ${ans?`<div class="rvans">${headHtml(w)}<div><span class="pos">${esc(s.pos)}</span><span class="zh">${esc(s.zh)}</span><span class="en">${esc(s.en)}</span></div></div><button class="go rvshow" data-rv="qnext">下一题</button><div class="rvkey">键盘：回车 下一题</div>`:'<div class="rvkey">键盘：1–4 选择</div>'}</div>`;
+}
+/* ----- 拼写：句子里挖空，看中文填词 ----- */
+function spellNew(){
+  const all=rvItems().filter(x=>kindOf(x.w)==='word'&&x.s.zh&&(x.s.ex||[]).some(e=>e.s));
+  const seen=all.filter(x=>x.s.rv),pool=seen.length>=3?seen:all;
+  sp.done=false;sp.ok=false;sp.val='';
+  if(!pool.length){sp.cur=null;return}
+  let x=pick(pool);if(sp.cur&&pool.length>1&&x.id===sp.cur.id)x=pick(pool);
+  sp.cur={id:x.id,i:x.i};
+}
+function spellHtml(){
+  if(!sp.cur||!rvGet(sp.cur))spellNew();
+  const top=`<div class="rvbar"><span>看中文，把句子里挖掉的词拼出来</span><span class="sp"></span><span>${sp.score} / ${sp.total}</span></div>`;
+  const x=rvGet(sp.cur);
+  if(!x)return top+`<div class="rvc rvdone"><p class="empty">还没有带例句的单词可以拼写。</p></div>`;
+  const {w,s}=x,cx=ctx(w,s,{blank:!sp.done}),form=cx.form;
+  return top+`<div class="rvc"><div class="rvq"><span class="pos">${esc(s.pos)}</span><span class="zh">${esc(s.zh)}</span></div>${cx.html}
+    <div class="note">${form.length} 个字母，首字母 <b>${esc(form[0])}</b>${form.toLowerCase()!==w.word.toLowerCase()?`（原形 ${w.word.length} 个字母）`:''}</div>
+    <input type="text" id="spIn" class="spin" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="输入单词…"${sp.done?' disabled':''}>
+    ${sp.done?`<div class="spres ${sp.ok?'ok':'no'}">${sp.ok?'✓ 正确':'✗ 正确答案'}：<b>${esc(form)}</b>${form.toLowerCase()!==w.word.toLowerCase()?`（${esc(w.word)}）`:''} <span class="ph">${esc(w.phonetic||'')}</span></div>`:''}
+    <div class="row" style="justify-content:center">${sp.done?'':`<button data-rv="say" data-w="${esc(form)}" style="flex:0 0 auto">🔈 听发音</button><button data-rv="sgive" style="flex:0 0 auto">不会，看答案</button>`}<button class="go" data-rv="${sp.done?'snext':'scheck'}" style="flex:0 0 auto">${sp.done?'下一个':'提交'}</button></div>
+    <div class="rvkey">键盘：回车 ${sp.done?'下一个':'提交'}</div></div>`;
+}
+async function saveSense(x,fn){const d=clone(x.w);delete d.id;fn(d.senses[x.i]);await saveWord(d)}
+function speak(t){
+  if(!t)return;
+  if(!window.YJ_REMOTE){native('speak',{text:t}).catch(()=>{});return}
+  try{const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.9;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}
+}
+async function rvRate(g){
+  const x=rv.cur;if(!x)return;
+  rv.q.shift();
+  if(g===1){/* again: comes back a few cards later, at most 3 times in one session */
+    const k=x.id+'#'+x.i,n=(rv.again.get(k)||0)+1;rv.again.set(k,n);
+    if(n<=3)rv.q.splice(Math.min(rv.q.length,3),0,{id:x.id,i:x.i});
+  }else rv.done++;
+  rv.shown=false;
+  await saveSense(x,s=>{s.rv=rvNext(s.rv,g);logEv(s,'s',g)});   /* saves and re-renders */
+}
+async function setKnown(x,on){await saveSense(x,s=>{s.rv={...(s.rv||{ivl:0,ef:2.5,reps:0,lapses:0,first:Date.now(),due:Date.now()}),known:on,last:s.rv?s.rv.last:Date.now()};logEv(s,'m',on?1:0)})}
+async function spellCheck(give){
+  const x=rvGet(sp.cur);if(!x||sp.done)return;
+  const v=($('#spIn')?.value||'').trim().toLowerCase(),form=ctx(x.w,x.s).form.toLowerCase();
+  if(!give&&!v)return;
+  sp.done=true;sp.total++;sp.ok=!give&&(v===form||v===x.w.word.toLowerCase());if(sp.ok)sp.score++;
+  speak(ctx(x.w,x.s).form);
+  await saveSense(x,s=>{if(sp.ok)s.good=(s.good||0)+1;else s.bad=(s.bad||0)+1;logEv(s,'p',sp.ok?1:0)});
+}
+list.addEventListener('click',async e=>{
+  if(st.tab!=='review')return;const b=e.target.closest('button[data-rv]');if(!b)return;
+  const a=b.dataset.rv;
+  if(a==='mode'){rv.mode=b.dataset.m;if(rv.mode==='study'){rv.q=null;rv.shown=false}render();($('.rv')||list).scrollIntoView({block:'start'});return}
+  if(a==='start'){const c=rvCounts();if(!(c.due.length+c.newLeft))rv.extra+=10;rv.mode='study';rv.q=null;rv.shown=false;render();($('.rv')||list).scrollIntoView({block:'start'});return}
+  if(a==='list'){st.tab='all';for(const x of $('#tabs').children)x.classList.toggle('on',x.dataset.t==='all');render();return}
+  if(a==='show'){rv.shown=true;renderReview();if(lsGet('vb-rv-say')!=='off')speak(rv.cur&&rv.cur.w.word);return}
+  if(a==='say'){speak(b.dataset.w);return}
+  if(a==='rate'){b.disabled=true;await rvRate(+b.dataset.r);return}
+  if(a==='known'){const x=rv.cur;if(!x)return;rv.q.shift();rv.shown=false;await setKnown(x,true);return}
+  if(a==='more'){rv.extra+=10;rv.q=null;render();return}
+  if(a==='opt'){if(qz.picked!=null)return;const k=+b.dataset.k,o=qz.opts[k],x=rvGet(qz.cur);if(!x)return;
+    qz.picked=k;qz.total++;const ok=o.id===qz.cur.id&&o.i===qz.cur.i;if(ok)qz.score++;speak(x.w.word);
+    await saveSense(x,s=>{if(ok)s.good=(s.good||0)+1;else s.bad=(s.bad||0)+1;logEv(s,'q',ok?1:0)});return}
+  if(a==='qnext'){quizNew();renderReview();return}
+  if(a==='scheck'||a==='sgive'){await spellCheck(a==='sgive');return}
+  if(a==='snext'){spellNew();renderReview();return}
+});
+list.addEventListener('change',e=>{
+  if(e.target.id==='rvNew'){lsSet('vb-rv-new',e.target.value);rv.q=null;render()}
+  if(e.target.id==='qzMode'){lsSet('vb-qz-mode',e.target.value);qz.cur=null;render()}
+  if(e.target.id==='qzScope'){lsSet('vb-qz-scope',e.target.value);qz.cur=null;render()}
+});
+list.addEventListener('input',e=>{if(e.target.id==='spIn')sp.val=e.target.value});
+list.addEventListener('keydown',e=>{if(e.target.id==='spIn'&&e.key==='Enter'){e.preventDefault();e.stopPropagation();spellCheck(false)}});
+document.addEventListener('keydown',e=>{
+  if(st.tab!=='review'||e.metaKey||e.ctrlKey||e.altKey)return;
+  if(/^(INPUT|TEXTAREA|SELECT)$/.test(document.activeElement?.tagName)||document.activeElement?.isContentEditable)return;
+  const btn=s=>list.querySelector(s);
+  if(rv.mode==='quiz'){
+    if(qz.picked==null&&/^[1-4]$/.test(e.key)){e.preventDefault();btn(`[data-rv=opt][data-k="${+e.key-1}"]`)?.click()}
+    else if(qz.picked!=null&&(e.key==='Enter'||e.key===' ')){e.preventDefault();btn('[data-rv=qnext]')?.click()}
+    return;
+  }
+  if(rv.mode==='spell'){if(sp.done&&e.key==='Enter'){e.preventDefault();btn('[data-rv=snext]')?.click()}return}
+  if(!rv.cur)return;
+  if(!rv.shown&&(e.key===' '||e.key==='Enter')){e.preventDefault();btn('[data-rv=show]')?.click();return}
+  if(rv.shown&&/^[1-4]$/.test(e.key)){e.preventDefault();btn(`[data-rv=rate][data-r="${e.key}"]`)?.click();return}
+  if(rv.shown&&e.key==='5'){e.preventDefault();btn('[data-rv=known]')?.click();return}
+  if(rv.shown&&(e.key===' '||e.key==='Enter')){e.preventDefault();btn('[data-rv=rate][data-r="3"]')?.click();return}
+  if(e.key==='r'||e.key==='R')speak(rv.cur.w.word);
+});
+$('#rvGo').onclick=()=>{st.tab='review';rv.mode='study';for(const x of $('#tabs').children)x.classList.toggle('on',x.dataset.t==='review');rv.q=null;rv.shown=false;render();($('.rv')||list).scrollIntoView({behavior:'smooth',block:'start'})};
+/* 词表里每个义项的学习记录 */
+function histHtml(s){
+  const h=s.h||[];if(!h.length&&!s.rv)return '';
+  const what=([,k,r])=>k==='s'?'背诵 · '+['','忘了','模糊','记得','很熟'][r]:k==='q'?'测验 · '+(r?'答对':'答错'):k==='p'?'拼写 · '+(r?'拼对':'拼错'):k==='m'?(r?'标记为已掌握':'恢复复习'):'';
+  const ft=t=>{const d=new Date(t);return `${d.getMonth()+1}月${d.getDate()}日 ${String(d.getHours()).padStart(2,'0')}:${String(d.getMinutes()).padStart(2,'0')}`};
+  const ss=h.filter(x=>x[1]==='s');
+  return `<details class="more"><summary>学习记录${h.length?`（${h.length}）`:''}</summary><div class="note">背诵 ${ss.length} 次${(s.good||s.bad)?`；测验/拼写 ${s.good||0}/${(s.good||0)+(s.bad||0)} 正确`:''}${s.rv&&!s.rv.known?`；间隔 ${dTxt(s.rv.ivl||0)}`:''}</div>${h.length?`<ul class="hist">${[...h].reverse().map(x=>`<li><span class="note">${ft(x[0])}</span> ${what(x)}</li>`).join('')}</ul>`:''}</details>`;
+}
+
+/* ---------- import ---------- */
+function csv(t,d){const R=[];let row=[],f='',q=false;for(let i=0;i<t.length;i++){const c=t[i];if(q){if(c=='"'){if(t[i+1]=='"'){f+='"';i++}else q=false}else f+=c}else if(c=='"'&&f==='')q=true;else if(c==d){row.push(f);f=''}else if(c=='\n'){row.push(f);R.push(row);row=[];f=''}else if(c!='\r')f+=c}row.push(f);R.push(row);return R.filter(r=>r.some(x=>x.trim()))}
+const clean=s=>String(s||'').replace(/<br\s*\/?>/gi,'; ').replace(/<[^>]+>/g,' ').replace(/&nbsp;/g,' ').replace(/\s+/g,' ').trim();
+const isSent=(c,w)=>c.split(/\s+/).length>=4&&/[A-Za-z]{2}/.test(c)&&!/[\u4e00-\u9fff]{3}/.test(c.slice(0,30))&&c.toLowerCase().includes(w.toLowerCase().slice(0,Math.max(3,w.length-3)));
+/* a CSV exported by 语境词本 itself (web or local): restore entries directly, no AI calls */
+function importOwnCsv(text){
+  const R=csv(text.replace(/^\uFEFF/,''),',');if(!R.length)return null;
+  const h=R[0].map(c=>c.trim());if(h[0]!=='单词/短语'||!h.includes('语境义'))return null;
+  const ix=k=>h.indexOf(k);let n=0;
+  for(const r of R.slice(1)){
+    const word=(r[0]||'').trim().toLowerCase();if(!word)continue;
+    const id=keyOf(word),at=Date.parse(r[ix('首次记录')]||'')||Date.now();
+    let w=words.find(x=>x.id===id);
+    const d=w?clone(w):{word,kind:r[ix('类型')]==='短语'?'phrase':'word',phonetic:r[ix('音标')]||'',senses:[],first:at,last:at,total:0};delete d.id;
+    const zh=r[ix('语境义')]||'',en=r[ix('英文释义')]||'',exS=r[ix('例句')]||'';
+    if(d.senses.some(s=>s.zh===zh&&s.en===en))continue;
+    const cnt=+r[ix('遇到次数')]||1;
+    d.senses.push({pos:r[ix('词性')]||'',zh,en,phrase:r[ix('短语')]||'',note:'',mine:'',ex:exS?[{s:exS,t:word.split(' ')[0],src:r[ix('来源')]||'',at}]:[],n:cnt,first:at,last:at});
+    d.total=(d.total||0)+cnt;d.last=Math.max(d.last||0,at);
+    const o={id,...d};const i=words.findIndex(x=>x.id===id);i<0?words.push(o):words[i]=o;n++;
+  }
+  persistWords();render();return n;
+}
+function parseImport(text){
+  text=text.replace(/^\uFEFF/,'');const rows=[];
+  if(/^\s*</.test(text)){
+    const x=new DOMParser().parseFromString(text,'text/xml');
+    for(const el of x.getElementsByTagName('*')){const k=[...el.children];const we=k.find(c=>/^(word|headword)$/i.test(c.tagName));if(!we)continue;
+      const g=re=>{const c=k.find(c=>re.test(c.tagName));return c?clean(c.textContent):''};
+      rows.push({w:clean(we.textContent),tr:g(/^(trans|translation|def|definition|exp|explain|meaning)$/i),s:g(/^(sentence|example|examples|context|usage|liju)$/i)})}
+  }else{
+    const d=text.includes('\t')?'\t':',';const R=csv(text,d);
+    const h=R[0].map(c=>c.trim());const hasH=h.some(c=>/^(单词|word|词条|headword)$/i.test(c));
+    if(hasH){const fi=re=>h.findIndex(c=>re.test(c)),wi=fi(/^(单词|word|词条|headword)$/i),si=fi(/例句|原句|语境|句子|sentence|context|example|usage/i),mi=fi(/我的|词义|my ?note|gloss/i),ti=fi(/释义|解释|翻译|translation|definition|meaning|trans/i),ci=fi(/来源|出处|source/i);
+      for(const r of R.slice(1))rows.push({w:clean(r[wi]),s:si>=0?clean(r[si]):'',tr:ti>=0?clean(r[ti]):'',mine:mi>=0?clean(r[mi]):'',src:ci>=0?clean(r[ci]):''})}
+    else for(const r of R){const w=clean(r[0]),rest=r.slice(1).map(clean);rows.push({w,s:rest.find(c=>isSent(c,w))||'',tr:rest.find(c=>/[\u4e00-\u9fff]/.test(c))||''})}
+  }
+  const seen=new Set();
+  for(const r of rows)r.w=r.w.replace(/\(.*?\)|（.*?）/g,'').trim();
+  return rows.filter(r=>/^[A-Za-z][A-Za-z '’.\-]{0,40}$/.test(r.w)&&!seen.has(r.w.toLowerCase()+'|'+r.s)&&seen.add(r.w.toLowerCase()+'|'+r.s)).map(r=>({...r,s:isSent(r.s,r.w)?r.s:'',tr:(r.tr||'').slice(0,160),mine:(r.mine||'').slice(0,80),src:(r.src||'').slice(0,60)}));
+}
+$('#impBtn').onclick=()=>{$('#imp').hidden=false;$('#impText').focus()};
+$('#impClose').onclick=()=>{$('#imp').hidden=true};
+$('#impFile').onchange=async e=>{
+  const fs=[...e.target.files];if(!fs.length)return;
+  const texts=await Promise.all(fs.map(f=>f.text()));
+  if(texts.every(t=>/单词\s*[:：]/.test(t))){
+    const cell=v=>String(v||'').replace(/[\t\r\n]+/g,' ').trim();
+    const rows=fs.map((f,i)=>{const t=texts[i],g=k=>((t.match(new RegExp(k+'\\s*[:：]\\s*([\\s\\S]*?)(?=\\n\\s*(?:单词|词义|原句)\\s*[:：]|\\n\\s*——|$)'))||[])[1]||'');
+      const parts=f.name.replace(/\.txt$/i,'').split(/—+/).map(x=>x.replace(/\s+/g,' ').trim());
+      return [g('单词'),g('词义'),g('原句'),parts.length>2?parts[1]:''].map(cell).join('\t')});
+    $('#impText').value='单词\t我的词义\t原句\t来源\n'+rows.join('\n');
+  }else $('#impText').value=texts.join('\n');
+};
+let stop=false;
+$('#impStop').onclick=()=>{stop=true};
+$('#impGo').onclick=async()=>{
+  const pr=$('#impProg'),own=importOwnCsv($('#impText').value);
+  if(own!==null){pr.textContent=`已从语境词本导出的 CSV 恢复 ${own} 个义项（不需要 AI）。`;return}
+  const rows=parseImport($('#impText').value);
+  if(!rows.length){pr.textContent='没有识别到单词。请检查文件内容。';return}
+  const withS=rows.filter(r=>r.s),noS=rows.filter(r=>!r.s);
+  stop=false;$('#impGo').disabled=true;$('#impStop').hidden=false;let done=0,fail=0;
+  for(const r of withS){if(stop)break;pr.textContent=`正在判断带例句的词 ${done+fail+1}/${withS.length}：${r.w}`;
+    try{await record(r.s,r.w,r.src||'欧路词典',r.mine);done++}catch(e){fail++;if(e&&e.fatal){pr.textContent=errMsg(e);break}}}
+  $('#impGo').disabled=false;$('#impStop').hidden=true;
+  pr.textContent=`完成：${done} 个词按原句记录了语境义${fail?`，${fail} 个失败`:''}${noS.length?`；${noS.length} 个没有例句的词没有导入（粘贴遇到它的句子再点它即可记录）`:''}。`;
+  render();
+};
+
+/* ---------- export ---------- */
+function rowsOut(){const o=[];for(const w of words)for(const s of w.senses){if(!senseHit(s))continue;const e=(s.ex||[]).find(hitSrc)||{};o.push({w,s,e})}return o}
+const fname=ext=>'语境词本'+(st.src&&st.src!==NONE?'-'+st.src.replace(/[\\/:*?"<>|]/g,'_').slice(0,40):st.src===NONE?'-未注明来源':'')+ext;
+const cq=v=>'"'+String(v??'').replace(/"/g,'""')+'"';
+async function save(name,data,btn){
+  const old=btn.textContent;
+  if(window.YJ_REMOTE){try{const f=new File([data],name,{type:'text/plain'});
+      if(navigator.canShare&&navigator.canShare({files:[f]})){await navigator.share({files:[f]});return}
+      const a=document.createElement('a');a.href=URL.createObjectURL(f);a.download=name;a.click();btn.textContent='已下载'}catch(e){if(e.name!=='AbortError')btn.textContent='无法导出'}
+    setTimeout(()=>btn.textContent=old,2200);return}
+  try{const r=await native('save',{filename:name,data});btn.textContent=r==='ok'?'已保存':'已取消'}
+  catch(e){try{await navigator.clipboard.writeText(data);btn.textContent='已复制到剪贴板'}catch(e2){btn.textContent='无法导出'}}
+  setTimeout(()=>btn.textContent=old,2200);
+}
+$('#expCsv').onclick=e=>{const h=['单词/短语','类型','音标','词性','语境义','英文释义','短语','例句','来源','遇到次数','首次记录'];
+  const b='\uFEFF'+[h.map(cq).join(','),...rowsOut().map(({w,s,e})=>[w.word,kindOf(w)==='phrase'?'短语':'单词',w.phonetic,s.pos,s.zh,s.en,s.phrase,e.s,e.src,s.n||1,new Date(s.first||e.at||Date.now()).toISOString().slice(0,10)].map(cq).join(','))].join('\r\n');
+  save(fname('.csv'),b,e.currentTarget)};
+$('#expAnki').onclick=e=>{const t=v=>String(v??'').replace(/[\t\r\n]+/g,' ');
+  const b=rowsOut().map(({w,s,e})=>[t(e.s?markS(e.s,e.t).replace(/<mark>/g,'<b>').replace(/<\/mark>/g,'</b>'):w.word),t(`<b>${esc(w.word)}</b> ${esc(w.phonetic||'')}<br><i>${esc(s.pos)}</i> ${esc(s.zh)}${s.phrase?' ('+esc(s.phrase)+')':''}<br>${esc(s.en)}`)].join('\t')).join('\n');
+  save(fname('-anki.txt'),b,e.currentTarget)};
+
+/* ---------- sources ---------- */
+const srcF=$('#srcF');
+function renderSources(){
+  const cnt=new Map();let none=0;
+  for(const w of words){const seen=new Set();for(const s of w.senses)for(const e of s.ex||[])seen.add(srcOf(e));for(const k of seen){if(k)cnt.set(k,(cnt.get(k)||0)+1);else none++}}
+  const list=[...cnt].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
+  if(st.src&&st.src!==NONE&&!cnt.has(st.src))st.src='';if(st.src===NONE&&!none)st.src='';
+  srcF.innerHTML='<option value="">全部来源</option>'+list.map(([k,n])=>`<option value="${esc(k)}">${esc(k)} (${n})</option>`).join('')+(none?`<option value="${NONE}">未注明来源 (${none})</option>`:'');
+  srcF.value=st.src;
+  $('#srcList').innerHTML=list.map(([k])=>`<option value="${esc(k)}"></option>`).join('');
+  $('#srcRen').hidden=!st.src||st.src===NONE;
+}
+$('#stF').addEventListener('change',e=>{st.stat=e.target.value;rv.q=null;qz.cur=null;sp.cur=null;render()});
+srcF.addEventListener('change',()=>{st.src=srcF.value;qz.cur=null;sp.cur=null;rv.q=null;$('#renp').hidden=true;render()});
+$('#srcRen').onclick=()=>{$('#renOld').textContent=st.src;$('#renIn').value=st.src;$('#renMsg').textContent='';$('#renp').hidden=false;$('#renIn').focus()};
+$('#renX').onclick=()=>{$('#renp').hidden=true};
+$('#renGo').onclick=async()=>{
+  const from=st.src,to=$('#renIn').value.trim();if(!to||to===from){$('#renp').hidden=true;return}
+  $('#renGo').disabled=true;let k=0;
+  try{for(const w of words.slice()){let ch=false;const d=clone(w);delete d.id;for(const s of d.senses)for(const e of s.ex||[])if(srcOf(e)===from){e.src=to;ch=true}if(ch){await saveWord(d);k++;$('#renMsg').textContent=`已更新 ${k} 个词…`}}
+    st.src=to;$('#renp').hidden=true;render()}
+  catch(e){$('#renMsg').textContent='改名中断：'+(e&&e.message||e)}
+  $('#renGo').disabled=false;
+};
+
+/* ---------- web bookmarklet: copies "...[[word]]...\n@@site" and opens the app via yjcb:// ---------- */
+const BM=`(()=>{const U='yjcb://open';const s=getSelection();const w=s.toString().trim();if(!w||!s.rangeCount){alert('请先选中一个单词');return}const r=s.getRangeAt(0);let el=r.commonAncestorContainer;if(el.nodeType!==1)el=el.parentElement;while(el.parentElement&&!/^(P|LI|TD|DD|BLOCKQUOTE|ARTICLE|SECTION|DIV|H[1-6])$/.test(el.tagName))el=el.parentElement;const p=document.createRange();p.selectNodeContents(el);p.setEnd(r.startContainer,r.startOffset);const q=document.createRange();q.selectNodeContents(el);q.setStart(r.endContainer,r.endOffset);let b=p.toString().slice(-600),a=q.toString().slice(0,600);const E=x=>{const o=[],re=/[.!?]+["”’)\\]]*(\\s+|$)/g;let m;while((m=re.exec(x))){if(!m[0])break;const pre=x.slice(0,m.index+1);if(x[m.index]==='.'&&/(^|[^A-Za-z])(Mr|Mrs|Ms|Dr|Prof|St|Jr|Sr|Mt|vs|etc|Gov|Sen|Rep|Gen|Col|Lt|Capt|Inc|Co|Corp|Ltd|e\\.g|i\\.e|[A-Z])\\.$/.test(pre))continue;o.push(m.index+m[0].length)}return o};const eb=E(b);if(eb.length)b=b.slice(eb[eb.length-1]);const ea=E(a).filter(n=>n>0);if(ea.length)a=a.slice(0,ea[0]).trimEnd();const t=(b+'[['+w+']]'+a).replace(/\\s+/g,' ').trim()+'\\n@@'+location.hostname.replace(/^www\\./,'');const x=document.createElement('textarea');x.value=t;x.style.cssText='position:fixed;top:0;opacity:0';document.body.appendChild(x);x.focus();x.setSelectionRange(0,t.length);let ok=false;try{ok=document.execCommand('copy')}catch(e){}x.remove();const go=()=>{location.href=U};if(!ok&&navigator.clipboard)navigator.clipboard.writeText(t).then(go,go);else go()})()`;
+$('#bmLink').href='javascript:'+encodeURIComponent(BM);
+$('#bmLink').addEventListener('click',e=>{e.preventDefault();$('#bmLink').textContent='请拖到书签栏，不要点击';setTimeout(()=>$('#bmLink').textContent='＋语境词本',2000)});
+$('#bmBtn').onclick=()=>{$('#bmp').hidden=false};
+/* ---------- quick capture on the phone: bookmarklet / iOS Shortcut open "<base>#add=<text>" ---------- */
+const addBase=()=>location.origin+'/?t='+(window.YJ_TOKEN||'')+'#add=';
+const bmPhone=()=>BM.replace("const U='yjcb://open';","const U="+JSON.stringify(addBase())+";")
+  .replace(/const x=document\.createElement\('textarea'\)[\s\S]*$/,"const u=U+encodeURIComponent(t);if(!window.open(u,'_blank'))location.href=u})()");
+async function copyText(t,btn,label){try{await navigator.clipboard.writeText(t);btn.textContent='已复制'}catch(e){
+  const x=document.createElement('textarea');x.value=t;document.body.appendChild(x);x.select();let ok=false;try{ok=document.execCommand('copy')}catch(e2){}x.remove();btn.textContent=ok?'已复制':'复制失败'}
+  setTimeout(()=>btn.textContent=label,2000)}
+$('#mobBtn').onclick=()=>{$('#mobp').hidden=false};
+$('#mobClose').onclick=()=>{$('#mobp').hidden=true};
+$('#mobBmCopy').onclick=e=>copyText('javascript:'+bmPhone(),e.currentTarget,'复制书签代码');
+$('#mobUrlCopy').onclick=e=>copyText(addBase(),e.currentTarget,'复制取词地址');
+function takeText(t){
+  if(!t||!t.trim())return false;
+  if(/\[\[[^\]\n]+\]\]/.test(t)){handleText(t,true);return true}   /* from the bookmarklet: word + sentence */
+  let src='';t=t.replace(/\n?@@([^\n]*)\s*$/,(x,y)=>{src=y.trim();return ''});
+  /* Apple 图书拷贝的文字后面跟着「摘录来自 / Excerpt From」和书名：书名当来源 */
+  const bk=t.match(/\n\s*(?:摘录来自|Excerpt From)[:：]?[ \t]*\n?[ \t]*([^\n]+)/);
+  if(bk&&!src)src=bk[1].trim();
+  yjCapture({word:t,src,copied:true,app:'分享'});                    /* from the share sheet / clipboard */
+  return true;
+}
+function takeHash(){
+  if(!loaded)return;
+  if(location.hash==='#inbox'){history.replaceState(null,'',location.pathname+location.search);
+    fetch('/api/inbox').then(r=>r.json()).then(j=>{if(!takeText(j.text))setStatus('没有收到文字：先在别的 App 里选中句子、拷贝，再运行快捷指令。',true)})
+      .catch(()=>setStatus('连不上 Mac 上的语境词本。',true));return}
+  const m=location.hash.match(/^#add=([\s\S]*)$/);if(!m)return;
+  let t='';try{t=decodeURIComponent(m[1])}catch(e){return}
+  history.replaceState(null,'',location.pathname+location.search);
+  takeText(t);
+}
+window.addEventListener('hashchange',takeHash);
+/* ---------- phone access (LAN server in the shell) ---------- */
+function lanShow(o){
+  const on=!!(o&&o.on);
+  $('#lanOn').textContent=on?'关闭手机访问':'打开手机访问';$('#lanNew').hidden=!on;$('#lanBox').hidden=!on;
+  $('#lanBox').style.display=on?'flex':'none';
+  $('#lanMsg').textContent=o&&o.error?'打不开：'+o.error:on?'已打开。':'';
+  if(on){$('#lanQR').src=o.qr||'';const u1=o.ipUrl||o.url,u2=o.ipUrl&&o.url!==o.ipUrl?o.url:'';
+    $('#lanUrl').textContent=u1;$('#lanUrl2').textContent=u2;$('#lanUrl2').hidden=!u2;
+    const ts=o.tsUrl||'';$('#tsFig').hidden=!ts;$('#tsRow').hidden=!ts;$('#tsHint').hidden=!!ts;
+    if(ts){$('#tsQR').src=o.tsQr||'';$('#tsUrl').textContent=ts}}
+}
+for(const id of ['#lanUrl','#lanUrl2','#tsUrl'])$(id).onclick=async e=>{e.preventDefault();const a=e.currentTarget,t=a.textContent;
+  try{await native('clip',{text:t})}catch(err){try{await navigator.clipboard.writeText(t)}catch(e2){}}
+  a.textContent='已复制';setTimeout(()=>a.textContent=t,1500)};
+document.addEventListener('visibilitychange',async()=>{if(document.hidden||$('#lanp').hidden)return;try{lanShow(await native('lanInfo'))}catch(e){}});
+$('#lanBtn').onclick=async()=>{$('#lanp').hidden=false;try{lanShow(await native('lanInfo'))}catch(e){$('#lanMsg').textContent=e.message}};
+$('#lanOn').onclick=async()=>{const on=$('#lanOn').textContent.startsWith('打开');$('#lanMsg').textContent=on?'正在打开…':'';
+  try{lanShow(await native('lanSet',{on}))}catch(e){$('#lanMsg').textContent=e.message}};
+$('#lanNew').onclick=async()=>{try{lanShow(await native('lanSet',{newToken:true}))}catch(e){$('#lanMsg').textContent=e.message}};
+$('#lanClose').onclick=()=>{$('#lanp').hidden=true};
+$('#bmClose').onclick=()=>{$('#bmp').hidden=true};
+$('#bmCopy').onclick=async e=>{const b=e.currentTarget;try{await navigator.clipboard.writeText('javascript:'+BM);b.textContent='已复制'}catch(err){b.textContent='复制失败'}setTimeout(()=>b.textContent='复制书签代码',2000)};
+
+/* ---------- global shortcut (registered natively by the shell) ---------- */
+let hk='',autoPaste=lsGet('vb-auto')==='1';
+$('#dkBtn').onclick=()=>{$('#dkp').hidden=false};
+$('#dkClose').onclick=()=>{$('#dkp').hidden=true};
+const keyName=k=>k.replace('CmdOrCtrl','⌘').replace('Alt','⌥').replace('Shift','⇧').replace(/\+/g,'');
+async function summon(fromBookmark){
+  sent.classList.remove('cmp');
+  if(autoPaste||fromBookmark){
+    const t=String(await native('clip').catch(()=>'')).replace(/\r?\n$/,'');
+    /* the bookmarklet always pastes its own marked text; plain clipboard only when 自动粘贴 is on */
+    if(t.trim()&&(autoPaste||/\[\[[^\]\n]{1,60}\]\]/.test(t))){handleText(t,true);sent.focus();sent.setSelectionRange(sent.value.length,sent.value.length);return}
+  }
+  sent.focus();sent.select();
+}
+window.yjSummon=summon;
+async function registerKey(){
+  const msg=$('#dkMsg');
+  const ok=await native('hotkey',{key:hk}).catch(()=>false);
+  msg.textContent=ok?`已开启：在任何软件里按 ${keyName(hk)} 打开词本。`:`${keyName(hk)} 被其他软件占用了，换一个试试。`;
+  if(ok){lsSet('vb-hk',hk);$('#dkOn').textContent='已开启';native('tray',{tip:'语境词本 · '+keyName(hk)}).catch(()=>{})}
+}
+/* ---------- 取词快捷键 (selection + surrounding sentence, read natively via Accessibility) ---------- */
+let cpk='';
+function sentEnds(x){const o=[],re=/[.!?]+["”’)\]]*(\s+|$)/g;let m;while((m=re.exec(x))){if(!m[0])break;const pre=x.slice(0,m.index+1);if(x[m.index]==='.'&&ABBR.test(pre))continue;o.push(m.index+m[0].length)}return o}
+const tidy=x=>String(x||'').replace(/\r/g,'').replace(/([A-Za-z])-\n(?=[a-z])/g,'$1').replace(/\s+/g,' ');
+window.yjCapture=c=>{
+  sent.classList.remove('cmp');
+  if(c.error==='noax'){$('#dkp').hidden=false;axCheck();setStatus('取词需要「辅助功能」权限：在「快捷键」面板里点「去授权」。',true);return}
+  /* Apple 图书复制时会加引号和「摘录来自…」出处，去掉 */
+  if(c.copied)c.word=String(c.word||'').split(/\n+\s*(摘录来自|Excerpt From)/)[0].trim().replace(/^[“"]([\s\S]*)[”"]$/,'$1');
+  const w=tidy(c.word).trim(),src=c.src?'\n@@'+c.src:'';
+  if(!w){setStatus(`没有读到 ${c.app||'这个软件'} 里选中的文字：先双击选中一个词再按取词快捷键。`,true);sent.focus();return}
+  /* 空行（\n\n）是标题或分段：句子不跨过它 */
+  let b=String(c.before||''),a=String(c.after||'');
+  const pb=b.lastIndexOf('\n\n');if(pb>=0)b=b.slice(pb+2);
+  const pa=a.indexOf('\n\n');if(pa>=0)a=a.slice(0,pa);
+  b=tidy(b);a=tidy(a);
+  const one=w.length<=60&&w.split(' ').length<=6;
+  if(one&&(b.trim()||a.trim())){
+    const eb=sentEnds(b);if(eb.length)b=b.slice(eb[eb.length-1]);
+    const ea=sentEnds(a).filter(n=>n>0);if(ea.length)a=a.slice(0,ea[0]);
+    handleText((b+'[['+w+']]'+a).trim()+src,true);loadAI();return;
+  }
+  if(one){wordIn.value=w;upd();wordIn.focus();setStatus(`从 ${c.app||'这个软件'} 只读到选中的词，没有上下文：可以点「记录语境义」，或粘贴整句让结果更准。`,true);return}
+  handleText(w+src,true);setStatus('读到的是一段文字：点其中的生词即可记录。');
+};
+async function axCheck(prompt){const ok=await native('axStatus',{prompt:!!prompt}).catch(()=>false);$('#axRow').hidden=ok;return ok}
+async function registerCapture(){
+  const msg=$('#cpMsg');
+  if(cpk==='off'){await native('captureKey',{key:''}).catch(()=>{});lsSet('vb-cp','off');msg.textContent='取词快捷键已关闭。';return}
+  const ok=await native('captureKey',{key:cpk}).catch(()=>false);
+  if(!ok){msg.textContent=`${keyName(cpk)} 被其他软件占用了，换一个试试。`;return}
+  lsSet('vb-cp',cpk);$('#cpOn').textContent='已开启';
+  msg.textContent=(await axCheck())?`已开启：在任何软件里选中一个词，按 ${keyName(cpk)} 记录。`:`已开启 ${keyName(cpk)}，但还需要授权「辅助功能」才能读取选中的文字。`;
+}
+function setupCapture(){
+  const keys=['Alt+Shift+C','Alt+Shift+X','Alt+Shift+J','Alt+Shift+D','CmdOrCtrl+Shift+E','off'];
+  $('#cpKey').innerHTML=keys.map(k=>`<option value="${k}">${k==='off'?'关闭':esc(keyName(k))}</option>`).join('');
+  cpk=keys.includes(lsGet('vb-cp'))?lsGet('vb-cp'):keys[0];$('#cpKey').value=cpk;
+  $('#cpKey').onchange=()=>{cpk=$('#cpKey').value;$('#cpOn').textContent='开启取词'};
+  $('#cpOn').onclick=registerCapture;
+  $('#axGo').onclick=()=>axCheck(true);
+  window.addEventListener('focus',()=>{if(!$('#dkp').hidden)axCheck().then(ok=>{if(ok&&cpk!=='off')registerCapture()})});
+  registerCapture();
+}
+function setupShortcut(){
+  setupCapture();
+  const keys=['Alt+Shift+V','Alt+Shift+Y','Alt+Shift+K','CmdOrCtrl+Shift+Y'];
+  $('#dkKey').innerHTML=keys.map(k=>`<option value="${k}">${esc(keyName(k))}</option>`).join('');
+  hk=keys.includes(lsGet('vb-hk'))?lsGet('vb-hk'):keys[0];$('#dkKey').value=hk;
+  $('#dkKey').onchange=()=>{hk=$('#dkKey').value;$('#dkOn').textContent='开启快捷键'};
+  $('#dkOn').onclick=registerKey;
+  if(lsGet('vb-hk-off')!=='1')registerKey();
+  $('#dkAuto').checked=autoPaste;
+  $('#dkAuto').onchange=e=>{autoPaste=e.target.checked;lsSet('vb-auto',autoPaste?'1':'0')};
+}
+
+let loaded=false;
+
+/* ---------- AI settings ---------- */
+const status=$('#status');
+function setStatus(t,warn){status.textContent=t;status.classList.toggle('warn',!!warn)}
+let aiCfg=null;
+const PRESETS={
+  openai:['OpenAI','openai','https://api.openai.com/v1',''],
+  deepseek:['DeepSeek','openai','https://api.deepseek.com/v1','deepseek-chat'],
+  moonshot:['Kimi（月之暗面）','openai','https://api.moonshot.cn/v1','moonshot-v1-8k'],
+  qwen:['通义千问（阿里云百炼）','openai','https://dashscope.aliyuncs.com/compatible-mode/v1','qwen-plus'],
+  zhipu:['智谱 GLM','openai','https://open.bigmodel.cn/api/paas/v4','glm-4-flash'],
+  siliconflow:['硅基流动','openai','https://api.siliconflow.cn/v1',''],
+  openrouter:['OpenRouter','openai','https://openrouter.ai/api/v1',''],
+  gemini:['Google Gemini','openai','https://generativelanguage.googleapis.com/v1beta/openai',''],
+  anthropic:['Anthropic Claude','anthropic','https://api.anthropic.com','claude-opus-5-5'],
+  lmstudio:['LM Studio（本机）','openai','http://127.0.0.1:1234/v1',''],
+  custom:['自定义','openai','','']};
+$('#apiPreset').innerHTML=Object.entries(PRESETS).map(([k,v])=>`<option value="${k}">${v[0]}</option>`).join('');
+function hostOf(u){try{return new URL(u).host}catch(e){return u}}
+function apiName(c){const p=PRESETS[c.apiPreset];return p&&p[2]&&p[2]===c.apiBase?p[0]:hostOf(c.apiBase)}
+function aiLabel(c){return c.provider==='api'?`API（${apiName(c)} · ${c.apiModel||'未填模型'}）`:c.provider==='claudeai'?`claude.ai 账号（${c.claudeaiModel}）`:c.provider==='codex'?`Codex（${c.codexModel||'默认模型'}）`:`本机 Ollama（${c.ollamaModel||'未选模型'}）`}
+function showProv(){for(const el of document.querySelectorAll('#aip [data-p]'))el.hidden=el.dataset.p!==$('#aiProv').value}
+async function loadAI(){
+  try{aiCfg=await native('getSettings')}catch(e){setStatus('请在「语境词本」应用里打开此页面。',true);return}
+  $('#aiProv').value=aiCfg.provider;$('#aiQuick').value=aiCfg.provider;$('#apiPreset').value=PRESETS[aiCfg.apiPreset]?aiCfg.apiPreset:'custom';$('#apiFormat').value=aiCfg.apiFormat;$('#apiBase').value=aiCfg.apiBase;$('#apiModel').value=aiCfg.apiModel;keyHint();$('#aiAm').value=aiCfg.claudeaiModel;$('#aiXm').value=aiCfg.codexModel||'';
+  const ms=aiCfg.ollamaModels||[];
+  $('#aiOm').innerHTML=(ms.length?ms:[aiCfg.ollamaModel].filter(Boolean)).map(m=>`<option>${esc(m)}</option>`).join('')||'<option value="">（没有找到 Ollama 模型）</option>';
+  $('#aiOm').value=aiCfg.ollamaModel||ms[0]||'';
+  showProv();
+  let warn='';
+  if(aiCfg.provider==='ollama'&&!aiCfg.ollamaUp)warn='（Ollama 没有运行：请打开 Ollama 应用，或在上方「取词 AI」换一个）';
+  if(aiCfg.provider==='api'&&!aiCfg.apiModel)warn='（还没有配置 API：点「AI 设置」）';
+  else if(aiCfg.provider==='api'&&!aiCfg.hasKey&&!/^(127\.0\.0\.1|localhost)/.test(hostOf(aiCfg.apiBase)))warn='（还没有填 API Key：点「AI 设置」）';
+  if(aiCfg.provider==='codex'&&!aiCfg.hasCodex)warn='（没找到 Codex：安装后运行 codex login 登录 ChatGPT 账号）';
+  if(aiCfg.provider==='claudeai'&&!aiCfg.hasCli)warn='（没找到 Claude Code：安装并用 claude.ai 账号登录后才能用）';
+  setStatus(`${window.YJ_REMOTE?"词表在 Mac 上（同一个 Wi-Fi）":"词表保存在本机"} · AI：${aiLabel(aiCfg)}${warn}`,!!warn);
+}
+$('#aiBtn').onclick=()=>{$('#aip').hidden=false;loadAI()};
+$('#aiClose').onclick=()=>{$('#aip').hidden=true};
+$('#aiProv').onchange=showProv;
+function keyHint(){$('#aiKey').placeholder=aiCfg&&aiCfg.hasKey&&$('#apiBase').value===aiCfg.apiBase?'已保存（留空不修改）':'sk-…（已保存过的话留空即可）'}
+$('#apiPreset').onchange=e=>{const p=PRESETS[e.target.value];if(e.target.value!=='custom'){$('#apiFormat').value=p[1];$('#apiBase').value=p[2];$('#apiModel').value=p[3]}$('#apiModelList').innerHTML='';keyHint();if(e.target.value==='custom')$('#apiBase').focus()};
+$('#apiBase').oninput=keyHint;
+$('#apiList').onclick=async e=>{
+  const b=e.currentTarget;b.disabled=true;$('#aiMsg').textContent='正在读取模型列表…';
+  try{const ms=await native('apiModels',{base:$('#apiBase').value.trim(),format:$('#apiFormat').value,key:$('#aiKey').value.trim()});
+    $('#apiModelList').innerHTML=ms.map(m=>`<option value="${esc(m)}">`).join('');
+    $('#aiMsg').textContent=`找到 ${ms.length} 个模型：点「模型名」输入框选择，或直接输入。`;$('#apiModel').focus()}
+  catch(err){$('#aiMsg').textContent='读不到模型列表（'+String(err.message||err).replace(/^Error:\s*/,'')+'），可以直接手动填写模型名。'}
+  b.disabled=false;
+};
+$('#aiQuick').onchange=async e=>{await native('setSettings',{provider:e.target.value}).catch(()=>{});await loadAI()};
+window.yjAIChanged=()=>loadAI();
+async function saveAI(){
+  const k=$('#aiKey').value.trim();
+  await native('setSettings',{provider:$('#aiProv').value,ollamaModel:$('#aiOm').value,claudeaiModel:$('#aiAm').value,codexModel:$('#aiXm').value.trim(),
+    apiPreset:$('#apiPreset').value,apiFormat:$('#apiFormat').value,apiBase:$('#apiBase').value.trim(),apiModel:$('#apiModel').value.trim(),...(k?{apiKey:k}:{})});
+  $('#aiKey').value='';await loadAI();
+}
+$('#aiSave').onclick=async()=>{try{await saveAI();$('#aiMsg').textContent='已保存。'}catch(e){$('#aiMsg').textContent='保存失败：'+e.message}};
+$('#aiTest').onclick=async e=>{
+  const b=e.currentTarget;b.disabled=true;$('#aiMsg').textContent='正在保存并测试（本机模型第一次加载可能要几十秒）…';
+  try{await saveAI();const r=await ask('Sentence: """The bakery has run out of flour."""\nTarget word(s) the user looked up: "run"\nThe user has no existing entries for similar words.\n\n'+RULES);
+    $('#aiMsg').textContent=`成功：run → ${r.lemma}（${r.zh}）`}
+  catch(err){$('#aiMsg').textContent='失败：'+err.message}
+  b.disabled=false;
+};
+
+/* ---------- toolbar ---------- */
+$('#q').addEventListener('input',e=>{st.q=e.target.value.trim();render()});
+$('#sort').addEventListener('change',e=>{st.sort=e.target.value;render()});
+$('#tabs').addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;st.tab=b.dataset.t;if(st.tab==='review'){rv.q=null;rv.shown=false;rv.mode='home'}for(const x of $('#tabs').children)x.classList.toggle('on',x===b);render()});
+
+/* ---------- boot ---------- */
+/* first launch: bring in the words the Claude web version synced to 单词本/语境词本.json */
+function fromLegacy(txt){
+  try{const d=JSON.parse(txt);return (d.words||[]).filter(w=>w&&w.word).map(w=>{const at=w.last||Date.now();return {id:keyOf(w.word),word:w.word,kind:w.kind||(/\s/.test(w.word)?'phrase':'word'),phonetic:w.phonetic||'',
+    senses:(w.senses||[]).map(s=>({pos:s.pos||'',zh:s.zh||'',en:s.en||'',phrase:'',note:'',mine:'',ex:s.ex?[{s:s.ex,t:w.word.split(' ')[0],src:'',at}]:[],n:1,first:at,last:at})),first:at,last:at,total:(w.senses||[]).length||1}}).filter(w=>w.senses.length)}
+  catch(e){return []}
+}
+render();
+(async()=>{
+  mem=false;
+  const saved=lsGet('yj-words');
+  if(saved==null){const leg=await native('legacy').catch(()=>null);words=leg?fromLegacy(leg):[];lsSet('yj-words',JSON.stringify(words));if(words.length)setTimeout(()=>{$('#result').innerHTML=`<p class="empty">已从 Claude 网页版同步过来的词表导入 ${words.length} 个词。<br>那份文件每个义项只带 1 个例句；要完整迁移，可在 Claude 网页版里「导出 CSV」，再在这里「导入」。</p>`},0)}
+  else{try{words=JSON.parse(saved)||[]}catch(e){words=[]}}
+  loaded=true;render();migratePhrases();
+  if(window.YJ_REMOTE){for(const id of ['#dkBtn','#bmBtn','#lanBtn'])$(id).hidden=true;$('#mobBtn').hidden=false}
+  else setupShortcut();
+  await loadAI();
+  takeHash();
+})();
+/* the other device (Mac ⇄ phone) changed the word list */
+window.yjReload=(k,v)=>{
+  try{localStorage.__put&&localStorage.__put(k,v)}catch(e){}
+  try{if(k==='yj-words')words=JSON.parse(v)||[];else return}catch(e){return}
+  render();
+};
+window.__yj={record:(s,t)=>record(s,t,''),count:()=>words.length,words:()=>words};
+}
+</script>
+</body>
+</html>
