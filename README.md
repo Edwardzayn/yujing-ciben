@@ -31,9 +31,10 @@
 
 ### 下载安装（推荐，不需要 Xcode）
 
-1. 到 [Releases](https://github.com/Edwardzayn/yujing-ciben/releases/latest) 下载 `YujingCiben-版本号-macOS-universal.zip`
-2. 双击解压，把「语境词本」拖进「应用程序」文件夹
+1. 到 [Releases](https://github.com/Edwardzayn/yujing-ciben/releases/latest) 下载 `YujingCiben-版本号-macOS-universal.dmg`
+2. 双击打开，把「语境词本」拖进旁边的「应用程序」
 3. 打开它。第一次会提示「无法验证开发者」，这是因为应用没有经过苹果公证：到「系统设置 → 隐私与安全性」，在页面下方点「仍要打开」，再确认一次。之后就能正常打开
+4. 按「设置向导」选 AI、授权取词，就能用了。向导会查出这台 Mac 上已经装好的 AI，不需要另外看下面的设置说明
 
 如果系统提示「已损坏，无法打开」，在终端里运行一次下面的命令再打开：
 
@@ -43,7 +44,9 @@ xattr -dr com.apple.quarantine /Applications/语境词本.app
 
 更新时下载新版本，先退出正在运行的语境词本，再用新的替换「应用程序」里的旧版。词表不在应用里，不会因为替换丢失，「辅助功能」授权也会保留。
 
-### 从源码构建
+### 从源码构建（开发者）
+
+只想使用的话不需要这一步。
 
 需要 Xcode 命令行工具（提供 `swiftc`，不需要完整的 Xcode）：
 
@@ -59,13 +62,15 @@ git clone https://github.com/Edwardzayn/yujing-ciben.git
 cd yujing-ciben && ./build.sh
 ```
 
-构建结果是同时支持 Apple 芯片和 Intel 的通用版，在 `build.noindex/语境词本.app`：
+`./build.sh dmg` 会再生成一个可以拖拽安装的 `.dmg`。构建结果是同时支持 Apple 芯片和 Intel 的通用版，在 `build.noindex/语境词本.app`：
 
 ```bash
 ditto build.noindex/语境词本.app /Applications/语境词本.app && open -a 语境词本
 ```
 
 ## 第一次设置
+
+第一次打开时会自动出现「设置向导」，带你完成下面的第 1、2 步；以后可以点「设置向导」再打开。
 
 ### 1. 选择判断语境义的 AI
 

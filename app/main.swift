@@ -86,6 +86,15 @@ final class AppDelegate: NSObject, AVSpeechSynthesizerDelegate, NSApplicationDel
 
     // MARK: 启动
     func applicationDidFinishLaunching(_ note: Notification) {
+        // 直接在安装映像或「下载」的隔离副本里打开：授权和快捷键之后会失效，先提醒装进「应用程序」
+        let here = Bundle.main.bundlePath
+        if here.hasPrefix("/Volumes/") || here.contains("/AppTranslocation/") {
+            let a = NSAlert()
+            a.messageText = "请先把语境词本装进「应用程序」"
+            a.informativeText = "把「语境词本」拖进「应用程序」文件夹，再从那里打开。直接在这里运行，取词授权之后会失效。"
+            a.addButton(withTitle: "退出"); a.addButton(withTitle: "仍要继续")
+            if a.runModal() == .alertFirstButtonReturn { NSApp.terminate(nil); return }
+        }
         buildMenu()
         setupStatusItem()
         installHotKeyHandler()
@@ -745,6 +754,9 @@ final class AppDelegate: NSObject, AVSpeechSynthesizerDelegate, NSApplicationDel
             speech.delegate = self
             speechDone[ObjectIdentifier(u)] = { replyHandler(true, nil) }
             speech.speak(u)
+        case "terminal":   // 设置向导：打开「终端」，命令由用户自己粘贴运行
+            NSWorkspace.shared.open(URL(fileURLWithPath: "/System/Applications/Utilities/Terminal.app"))
+            replyHandler(true, nil)
         case "clip":
             replyHandler(NSPasteboard.general.string(forType: .string) ?? "", nil)
         case "show":

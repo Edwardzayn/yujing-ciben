@@ -1,5 +1,6 @@
 #!/bin/bash
 # 构建 macOS 应用：./build.sh  → 生成 语境词本.app
+# ./build.sh dmg  → 再打包成可以拖进「应用程序」安装的 .dmg
 set -euo pipefail
 cd "$(dirname "$0")"
 
@@ -38,7 +39,7 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
   <key>CFBundleShortVersionString</key><string>1.1.0</string>
-  <key>CFBundleVersion</key><string>3</string>
+  <key>CFBundleVersion</key><string>4</string>
   <key>LSMinimumSystemVersion</key><string>12.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.education</string>
   <key>NSHighResolutionCapable</key><true/>
@@ -57,3 +58,28 @@ PLIST
 codesign --force --deep -s - -r='designated => identifier "local.yjcb.app"' "$APP" 2>/dev/null
 rm -rf "$BUILD"
 echo "✓ 已生成 $(pwd)/$APP"
+
+if [ "${1:-}" = dmg ]; then
+  echo "▸ 打包安装映像…"
+  VER=$(/usr/libexec/PlistBuddy -c 'Print CFBundleShortVersionString' "$APP/Contents/Info.plist")
+  DMG="$OUT/YujingCiben-$VER-macOS-universal.dmg"
+  STAGE="$OUT/dmg"
+  rm -rf "$STAGE" "$DMG"; mkdir -p "$STAGE"
+  ditto "$APP" "$STAGE/语境词本.app"
+  ln -s /Applications "$STAGE/应用程序"
+  cat > "$STAGE/安装说明.txt" <<'TXT'
+1. 把「语境词本」拖进旁边的「应用程序」。
+
+2. 从「应用程序」打开它。
+   第一次会提示无法验证开发者，因为应用没有经过苹果公证：
+   到「系统设置 → 隐私与安全性」，在页面下方点「仍要打开」，再确认一次。
+   这一步只需要做一次。
+
+3. 打开后按「设置向导」选 AI、授权取词，就能用了。
+
+更新旧版本：先退出语境词本，再拖进去选「替换」。词表不会丢。
+TXT
+  hdiutil create -quiet -volname "语境词本" -srcfolder "$STAGE" -format UDZO "$DMG"
+  rm -rf "$STAGE"
+  echo "✓ 已生成 $(pwd)/$DMG"
+fi
