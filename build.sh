@@ -12,7 +12,7 @@ mkdir -p "$APP/Contents/MacOS" "$APP/Contents/Resources" "$BUILD/AppIcon.iconset
 
 echo "▸ 编译程序（Apple 芯片 + Intel 通用版）…"
 for arch in arm64 x86_64; do
-  swiftc -O -target "$arch-apple-macos12.0" -o "$BUILD/YJCB-$arch" app/main.swift
+  swiftc -O -target "$arch-apple-macos12.0" -o "$BUILD/YJCB-$arch" app/main.swift app/booktext.swift
 done
 lipo -create "$BUILD/YJCB-arm64" "$BUILD/YJCB-x86_64" -output "$APP/Contents/MacOS/YJCB"
 
@@ -37,8 +37,8 @@ cat > "$APP/Contents/Info.plist" <<'PLIST'
   <key>CFBundleExecutable</key><string>YJCB</string>
   <key>CFBundleIconFile</key><string>AppIcon</string>
   <key>CFBundlePackageType</key><string>APPL</string>
-  <key>CFBundleShortVersionString</key><string>1.0.1</string>
-  <key>CFBundleVersion</key><string>2</string>
+  <key>CFBundleShortVersionString</key><string>1.1.0</string>
+  <key>CFBundleVersion</key><string>3</string>
   <key>LSMinimumSystemVersion</key><string>12.0</string>
   <key>LSApplicationCategoryType</key><string>public.app-category.education</string>
   <key>NSHighResolutionCapable</key><true/>

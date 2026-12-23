@@ -69,7 +69,17 @@ ol.senses>li::marker{font:700 15px var(--serif);color:var(--red)}
 .zh{font-weight:600}.en{color:var(--mute);font-size:14px;display:block}
 .phr{display:inline-block;font-size:12px;border:1px solid var(--line);border-radius:6px;padding:0 6px;margin-left:6px;font-family:var(--serif)}
 .note{font-size:13px;color:var(--mute)}
+.xp{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:16px 18px;margin:4px 0 14px;font-size:14px}
+.xp h4{margin:0 0 6px;font-size:13px;color:var(--mute);font-weight:600;display:flex;align-items:center;gap:8px}.xp h4 .link{margin-left:auto}
+.xp .xzh{font-size:16px;line-height:1.7;margin:0 0 14px}
+.xp .xs{font:15px/1.6 var(--serif);color:var(--mute);margin:0 0 12px}
+.xp ol{margin:0 0 14px;padding-left:20px}.xp ol li{margin:0 0 6px;line-height:1.55}.xp ol li i{font:italic 15px var(--serif);color:var(--ink)}.xp ol li span{color:var(--mute)}
+.xp .xw{display:flex;align-items:baseline;gap:10px;padding:7px 0;border-top:1px dashed var(--line)}
+.xp .xw b{font:600 16px var(--serif);flex:0 0 auto}.xp .xw .xm{flex:1 1 auto;line-height:1.5}.xp .xw .xm small{display:block;color:var(--mute);font-size:12px}
+.xp .xadd{flex:0 0 auto;font-size:13px;padding:3px 10px;border-radius:99px;border:1px solid var(--red);background:none;color:var(--red);cursor:pointer;min-height:auto}
+.xp .xadd:hover{background:var(--tint)}.xp .xadd.wait{opacity:.6;cursor:default}.xp .xadd.done{border-color:var(--ok);color:var(--ok);cursor:default}.xp .xadd.have{border-color:var(--line);color:var(--mute)}
 [contenteditable=true]{outline:1px dashed var(--red);border-radius:4px;padding:0 3px}
+.exgone{opacity:.4;text-decoration:line-through}.exdel{font-size:12px;margin:-4px 0 8px}
 .ex{margin:6px 0 2px;font:16px/1.5 var(--serif);padding-left:10px;border-left:2px solid var(--line)}
 mark{background:var(--tint);color:inherit;border-radius:3px;padding:0 2px;font-weight:600}
 .src{font-size:12px;color:var(--mute);display:flex;flex-wrap:wrap;gap:2px 10px;align-items:center}.src .srcEd{flex:1 1 100%;font-size:13px;padding:6px 10px;margin:4px 0}
@@ -94,6 +104,7 @@ details.more summary{font-size:13px;color:var(--mute);cursor:pointer;margin-top:
 .rvsrc{font-size:13px;color:var(--mute)}
 .rvw{display:flex;flex-wrap:wrap;align-items:baseline;gap:4px 12px}
 .rvw .hw{font-size:clamp(28px,4vw,36px)}
+.sayS{border:0;background:none;min-height:0;padding:0 4px;margin-left:4px;font:15px/1 -apple-system,system-ui,sans-serif;color:var(--mute);vertical-align:baseline}.sayS:hover,.sayS.on{color:var(--red)}
 .say{border:0;background:none;min-height:36px;padding:0 6px;font-size:20px;color:var(--mute)}.say:hover{color:var(--red)}
 .rvans{border-top:1px dashed var(--line);padding-top:14px;display:grid;gap:8px}
 .rvans .zh{font-size:20px}
@@ -109,7 +120,8 @@ details.more summary{font-size:13px;color:var(--mute);cursor:pointer;margin-top:
 .rv{--s1:light-dark(#257de0,#338ced);--s2:light-dark(#f47230,#e76624);--sl:light-dark(#a9cbf2,#2c5687)}
 .rp{position:relative;display:grid;gap:14px}
 .rv:has(.rp){max-width:1100px}
-.rphead{display:flex;align-items:center}.rphead .sp,.rpt .sp,.rpfoot .sp,.rpch .sp{flex:1}
+.rvsrcp{display:flex;align-items:center;gap:8px;font-size:14px;color:var(--mute);min-width:0;margin-bottom:12px}.rvsrcp select{width:auto;min-width:0;max-width:min(420px,100%);flex:0 1 auto;text-overflow:ellipsis}.rphead .rvsrcp{margin:0}
+.rphead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}.rphead .sp,.rpt .sp,.rpfoot .sp,.rpch .sp{flex:1}
 .chip{font-size:13px;border:1px solid var(--line);border-radius:99px;padding:6px 12px;color:var(--mute)}.chip.on{color:var(--ok);border-color:currentColor}
 .rpcard{border:1px solid var(--line);border-radius:18px;background:var(--bg);overflow:hidden}
 .rptop{display:flex;gap:20px;padding:22px}
@@ -172,8 +184,9 @@ ul.hist{margin:4px 0;padding-left:1.2em;font-size:13px}.rvdone .hw{margin-bottom
     <div>
       <label class="l" for="sent">① 粘贴句子或整段文字</label>
       <textarea id="sent" placeholder="例如：She runs a small bakery on the corner of Elm Street. The bakery has run out of flour."></textarea>
-      <div class="row" style="margin-top:12px;align-items:center"><label class="l" style="margin:0;flex:1 1 220px">② 点你不认识的词，立即记录（可连续点）</label><label class="chk"><input type="checkbox" id="phr"> 短语模式：多选后按按钮</label><button class="link" id="clr" style="flex:0 0 auto">清空</button></div>
+      <div class="row" style="margin-top:12px;align-items:center"><label class="l" style="margin:0;flex:1 1 220px">② 点你不认识的词，立即记录（可连续点）</label><label class="chk"><input type="checkbox" id="phr"> 短语模式：多选后按按钮</label><span style="flex:0 0 auto;white-space:nowrap"><button class="link" id="sayBtn" style="flex:0 0 auto" title="朗读上面的句子（长段落只读光标所在的那句），再点一次停止">朗读</button><button class="link" id="xpBtn" style="flex:0 0 auto" title="AI 翻译这句话、拆解结构，并列出难词，想记哪个点哪个">讲解整句</button><button class="link" id="clr" style="flex:0 0 auto">清空</button></span></div>
       <div class="toks" id="toks"><span class="hint">粘贴句子后，这里会出现可点选的单词。</span></div>
+      <div class="xp" id="xp" hidden></div>
       <div class="row">
         <div><label class="l" for="word">或直接输入单词</label><input type="text" id="word" autocomplete="off" autocapitalize="off" spellcheck="false"></div>
         <div><label class="l" for="src">来源（可选）</label><input type="text" id="src" list="srcList" placeholder="如 The Guardian / 课文 U3"><datalist id="srcList"></datalist></div>
@@ -334,7 +347,7 @@ const native=(cmd,arg={})=>{try{return window.webkit.messageHandlers.native.post
 let wordsCol=null,mem=true,dl=null;
 let words=[];
 const st={q:'',sort:'recent',tab:'all',src:'',stat:''};
-const NONE='\u0000';
+const NONE='__none__';   /* 不能用 \u0000：放进 <option> 会被 HTML 换成别的字符，选了不起作用 */
 const srcOf=e=>((e&&e.src)||'').trim();
 const hitSrc=e=>st.src===''||(st.src===NONE?!srcOf(e):srcOf(e)===st.src);
 const senseHit=s=>(s.ex||[]).some(hitSrc)&&(!st.stat||(st.stat==='hard'?hard(s):stOf(s)===st.stat));
@@ -376,7 +389,7 @@ function upd(){
 }
 const narrow=()=>!!(window.matchMedia&&matchMedia('(max-width:600px)').matches);
 const saveDraft=()=>lsSet('vb-draft',sent.value);
-sent.addEventListener('input',()=>{tokenize();saveDraft()});
+sent.addEventListener('input',()=>{tokenize();saveDraft();if(xpFor&&!sent.value.includes(xpFor.slice(0,40)))xpHide()});
 sent.addEventListener('focus',()=>sent.classList.remove('cmp'));
 sent.addEventListener('blur',()=>{if(narrow()&&sent.value.trim())sent.classList.add('cmp')});
 sent.addEventListener('paste',e=>{
@@ -399,7 +412,7 @@ function handleText(raw,replace){
   clean+=txt.slice(last);
   if(replace&&marks.length&&raw===lastAuto)marks.length=0;
   if(replace)lastAuto=raw;
-  if(marks.length||replace)sent.value=clean;
+  if(marks.length||replace){sent.value=clean;if(typeof xpHide==='function')xpHide()}
   else{const a=sent.selectionStart,b=sent.selectionEnd;sent.value=sent.value.slice(0,a)+clean+sent.value.slice(b);sent.selectionStart=sent.selectionEnd=a+clean.length}
   tokenize();saveDraft();
   for(const mk of marks){
@@ -413,15 +426,69 @@ function handleText(raw,replace){
 wordIn.addEventListener('input',upd);
 srcIn.addEventListener('change',()=>lsSet('vb-src',srcIn.value));
 phr.addEventListener('change',()=>{sel=[];for(const b of document.querySelectorAll('.t.on'))b.classList.remove('on');upd()});
-$('#clr').onclick=()=>{setTextSrc('');sent.value='';wordIn.value='';tokenize();saveDraft();sent.classList.remove('cmp');sent.focus()};
+$('#clr').onclick=()=>{setTextSrc('');sent.value='';wordIn.value='';tokenize();saveDraft();sent.classList.remove('cmp');xpHide();sent.focus()};
+
+/* ---------- 讲解整句：翻译、拆解结构、列出难词，想记哪个点「＋记」 ---------- */
+const xpCache=new Map();let xpFor='';
+function xpHide(){$('#xp').hidden=true;$('#xp').innerHTML='';xpFor=''}
+/* 讲哪一句：文字不长就讲全部；长段落讲光标所在的那句（没有光标就讲第一句） */
+function xpSentence(){
+  const all=sent.value.trim();if(!all)return '';
+  if(all.length<=500||!sents.length)return all.slice(0,1200);
+  const at=sent.selectionStart||0;
+  const i=toks.findIndex(t=>t.o>=at);const si=i>=0?toks[i].s:0;
+  return sents[si]||sents[0];
+}
+const XP_RULES=`Return ONLY JSON:
+{"zh": natural, faithful Chinese translation of the whole sentence,
+ "parts": [ {"en": a chunk of the sentence, quoted exactly, "zh": what it means / its role (e.g. 主干、后置定语、插入语), concise Chinese} ] — 2 to 6 chunks that show how the sentence is built; for a list or fragment say so,
+ "words": [ {"t": the word(s) exactly as written in the sentence, "lemma": dictionary form (base form of a word; for a phrasal verb, idiom or fixed expression the whole expression in dictionary form, e.g. "be topped by", "take stock"), "pos": n./v./adj./adv./prep./phr., "zh": meaning IN THIS SENTENCE, concise Chinese (max 14 chars), "note": very short Chinese note or ""} ] — every word or expression an upper-intermediate learner is likely not to know or to misread here (rare words, special senses of common words, terms from the book's world, fixed expressions), in sentence order, at most 14. Skip names of people and places unless they need explaining.}`;
+async function xpRun(){
+  const s=xpSentence();if(!s){setStatus('先粘贴句子，再点「讲解整句」。',true);sent.focus();return}
+  const box=$('#xp');box.hidden=false;xpFor=s;
+  if(xpCache.has(s)){xpShow(s,xpCache.get(s));return}
+  box.innerHTML='<p class="note">AI 正在讲解这句话…</p>';
+  try{
+    const r=await ask(`You help a Chinese learner of English understand a hard sentence from what they are reading.\nSentence: """${s}"""\n\n${XP_RULES}`);
+    if(!r||!r.zh)throw new Error('AI 没有按格式回答，请再点一次。');
+    xpCache.set(s,r);if(xpFor===s)xpShow(s,r);
+  }catch(e){if(xpFor===s)box.innerHTML=`<p class="note">${esc(errMsg(e))}　<button class="link" id="xpRetry">再试一次</button></p>`}
+}
+function xpShow(s,r){
+  const parts=Array.isArray(r.parts)?r.parts:[],ws=Array.isArray(r.words)?r.words:[];
+  const have=w=>{const l=String(w.lemma||w.t||'').toLowerCase().trim();return words.some(x=>x.word===l)};
+  $('#xp').innerHTML=`<h4>讲解整句<button class="link" id="xpClose">收起</button></h4>
+  ${sent.value.trim()!==s?`<p class="xs">${esc(s)}</p>`:''}
+  <p class="xzh">${esc(r.zh)}</p>
+  ${parts.length?`<h4>结构</h4><ol>${parts.map(p=>`<li><i>${esc(p.en)}</i><br><span>${esc(p.zh)}</span></li>`).join('')}</ol>`:''}
+  ${ws.length?`<h4>难词（点「＋记」记到词本，例句就是这一句）</h4>${ws.map((w,k)=>`<div class="xw"><b>${esc(w.t||w.lemma)}</b><div class="xm"><span class="pos">${esc(w.pos||'')}</span>${esc(w.zh||'')}${w.note?`<small>${esc(w.note)}</small>`:''}</div><button class="xadd${have(w)?' have':''}" data-k="${k}" title="${have(w)?'词本里已有这个词：再记会按这句的意思归入已有义项或新增义项':''}">${have(w)?'已在词本 · 再记':'＋记'}</button></div>`).join('')}`:''}`;
+  $('#xp').dataset.n=ws.length;xpCur={s,ws};
+}
+let xpCur=null;
+$('#xpBtn').onclick=xpRun;
+$('#xp').addEventListener('click',e=>{
+  if(e.target.id==='xpClose'){xpHide();return}
+  if(e.target.id==='xpRetry'){xpRun();return}
+  const b=e.target.closest('.xadd');if(!b||!xpCur||b.classList.contains('wait')||b.classList.contains('done'))return;
+  const w=xpCur.ws[+b.dataset.k],t=String(w.t||w.lemma||'').trim();if(!t)return;
+  /* 句子下面对应的词也标上状态 */
+  const parts=t.toLowerCase().split(/\s+/);
+  const tb=toks.map((x,i)=>i).filter(i=>parts.includes(toks[i].w.toLowerCase())).map(i=>document.querySelector(`.t[data-i="${i}"]`)).filter(Boolean).slice(0,parts.length);
+  tb.forEach(x=>{x.classList.remove('err');x.classList.add('wait')});
+  b.classList.add('wait');b.textContent='判断中…';
+  if(!pending)$('#result').innerHTML='<p class="empty">正在判断这个句子里的意思…</p>';
+  const lem=String(w.lemma||'').trim(),isPh=/\s/.test(lem)||/\s/.test(t)||/^phr/i.test(w.pos||'');
+  enqueue({s:xpCur.s,t,btns:tb,opts:isPh?{phrase:/\s/.test(lem)?lem:t}:null,done:r=>{b.classList.remove('wait','have');b.classList.add('done');b.textContent='✓ 已记';b.title=r.sense.zh},
+    fail:()=>{b.classList.remove('wait');b.textContent='失败，重试'}});
+});
 sent.value=lsGet('vb-draft')||'';tokenize();if(narrow()&&sent.value.trim())sent.classList.add('cmp');
 function enqueue(job){jobs.push(job);pending++;showPending();if(!running)work()}
 function showPending(){if(pending>1)$('#target').textContent=`还有 ${pending} 个词在判断中…`;else if(!pending)upd()}
 async function work(){
   running=true;
   while(jobs.length){const j=jobs.shift();
-    try{const r=await record(j.s,j.t,j.src||textSrc||srcIn.value.trim());showResult(r);j.btns.forEach(b=>{b.classList.remove('wait');b.classList.add('done');b.title=r.sense.zh})}
-    catch(e){j.btns.forEach(b=>{b.classList.remove('wait');b.classList.add('err');b.title='失败，可再点一次'});$('#result').innerHTML=`<p class="empty">${esc(errMsg(e))}</p>`;if(e&&e.fatal){jobs.forEach(x=>x.btns.forEach(b=>b.classList.remove('wait')));pending=0;jobs.length=0}}
+    try{const r=await record(j.s,j.t,j.src||textSrc||srcIn.value.trim(),'',j.opts);showResult(r);j.btns.forEach(b=>{b.classList.remove('wait');b.classList.add('done');b.title=r.sense.zh});if(j.done)j.done(r)}
+    catch(e){if(j.fail)j.fail(e);j.btns.forEach(b=>{b.classList.remove('wait');b.classList.add('err');b.title='失败，可再点一次'});$('#result').innerHTML=`<p class="empty">${esc(errMsg(e))}</p>`;if(e&&e.fatal){jobs.forEach(x=>x.btns.forEach(b=>b.classList.remove('wait')));pending=0;jobs.length=0}}
     pending=Math.max(0,pending-1);showPending();
   }
   running=false;
@@ -454,8 +521,10 @@ function showResult(r){
   <div class="hw">${esc(r.word)} <span class="ph">${esc(r.phonetic||'')}</span></div>
   <p style="margin:8px 0 4px"><span class="pos">${esc(s.pos)}</span><span class="zh">${esc(s.zh)}</span>${s.phrase?`<span class="phr">${esc(s.phrase)}</span>`:''}<span class="en">${esc(s.en)}</span></p>
   ${s.note?`<div class="note">${esc(s.note)}</div>`:''}
-  <p class="ex">${markS(r.ex.s,r.ex.t)}</p>`;
+  <p class="ex">${markS(r.ex.s,r.ex.t)}${sayS(r.ex.s)}</p>`;
 }
+let saying='',saySeq=0;
+const sayS=s=>s?`<button type="button" class="sayS${saying===s?' on':''}" data-say="${esc(s)}" title="朗读这句，再点一次停止" aria-label="朗读句子">${saying===s?'■':'🔈'}</button>`:'';
 function markS(s,t){let h=esc(s);for(const w of String(t||'').split(/\s+/).filter(Boolean)){const q=esc(w).replace(/[.*+?^${}()|[\]\\]/g,'\\$&');const re=new RegExp('\\b('+q+')\\b','i');
   /* inflected forms: incumbent → Incumbents, fray → fraying, prepare → prepared */
   if(re.test(h)){h=h.replace(re,'<mark>$1</mark>');continue}
@@ -485,25 +554,28 @@ const RULES=`Return ONLY JSON with keys:
 "head": for a phrase, the single word a learner's dictionary files it under, base form (run out of → run, look forward to → look, take sth for granted → granted or take, whichever the dictionary uses); for a word, the lemma itself.
 "phonetic": British IPA of the lemma in slashes for a single word; "" for a phrase.
 "pos": part of speech as used here (n. v. adj. adv. prep. conj. phr.).
-"zh": the meaning IN THIS SENTENCE ONLY, concise Chinese (max 16 characters). Do not list other meanings.
+"zh": the meaning IN THIS SENTENCE ONLY, concise Chinese (max 16 characters). Do not list other meanings. If the target is part of a compound or set term with the next/previous word (hedge knight, war horse, coffee table, a term from the book's world), give what the target means inside that compound, e.g. hedge in "hedge knight" → 流浪的（无主的骑士）, not its literal meaning; put the whole compound and its meaning in "note".
 "en": a learner-friendly English definition of this sense (max 14 words).
 "note": optional very short Chinese usage note (max 16 characters), else "".
 "match": if this sense is the same meaning as one of the user's existing senses of the SAME entry (same lemma) listed above, its number; otherwise null. Treat it as the same sense when a learner's dictionary would list both uses under the same numbered sense.`;
-async function record(s,t,src,mine){
+async function record(s,t,src,mine,opts){
+  /* opts.phrase：讲解整句里已经认定的短语（a length of、do for）：照短语记，不再被拆成单个词 */
+  const fp=opts&&opts.phrase?String(opts.phrase).toLowerCase().replace(/\s+/g,' ').trim().slice(0,80):'';
   const cs=cands(t);
   const ex=cs.length?'The user\'s existing entries (only senses they met before):\n'+cs.map(w=>w.word+':\n'+sensesTxt(w)).join('\n'):'The user has no existing entries for similar words.';
-  const p=`You help a Chinese learner of English keep a contextual vocabulary notebook.\nSentence: """${s}"""\nTarget word(s) the user looked up: "${t}"\n${mine?`The learner's own quick note on what it means here: "${mine}" (use it to confirm which sense; still answer in the format below).\n`:''}${ex}\n\n${RULES}`;
+  const p=`You help a Chinese learner of English keep a contextual vocabulary notebook.\nSentence: """${s}"""\nTarget word(s) the user looked up: "${t}"\n${mine?`The learner's own quick note on what it means here: "${mine}" (use it to confirm which sense; still answer in the format below).\n`:''}${fp?`The learner is recording the expression "${fp}" as a phrase: answer with kind "phrase" and lemma "${fp}", and give the meaning of the whole expression in this sentence.\n`:''}${ex}\n\n${RULES}`;
   let r=await ask(p);
+  if(fp)r={...r,lemma:fp,kind:'phrase'};
   const stem=x=>x.toLowerCase().replace(/[’']/g,"'").slice(0,Math.max(3,Math.min(5,x.length-2)));
   const tw=t.toLowerCase().split(/\s+/).filter(Boolean);
   const okLemma=l=>{const lw=String(l||'').toLowerCase().split(/\s+/);return tw.every(x=>lw.some(y=>y.startsWith(stem(x))||x.startsWith(y.slice(0,Math.max(3,y.length-2)))))};
   const okTarget=v=>{const vw=String(v||'').toLowerCase().replace(/[^a-z'’\s-]/g,' ').split(/\s+/);return tw.every(x=>vw.includes(x))};
   const ok=x=>okTarget(x.target)||okLemma(x.lemma);
-  if(!ok(r)){
+  if(!fp&&!ok(r)){
     const r2=await ask(p+`\n\nIMPORTANT: your previous answer used the lemma "${r.lemma}", which does not contain the target "${t}". Answer about "${t}" itself: its meaning in this sentence. Use a phrase only if "${t}" is part of it.`);
     r=ok(r2)?r2:{...r2,lemma:t.toLowerCase(),kind:/\s/.test(t)?'phrase':'word'};
   }
-  if(r.kind==='phrase'||/\s/.test(String(r.lemma||'').trim())){
+  if(!fp&&(r.kind==='phrase'||/\s/.test(String(r.lemma||'').trim()))){
     const v=await ask(`Sentence: """${s}"""\nThe learner looked up "${t}". A first pass filed it under the phrase "${r.lemma}" (meaning here: ${r.zh} / ${r.en}).\nCheck: is "${r.lemma}" an established phrase (phrasal verb, idiom or fixed expression) listed in learner's dictionaries such as Oxford, Cambridge or Longman, AND is its meaning here different from what "${t}" means on its own?\nIf both are true return ONLY {"keep": true}.\nOtherwise return ONLY {"keep": false, ...} with the full entry for the single word "${t}" in the format below, kind "word".\n${ex}\n\n${RULES}`).catch(()=>({keep:true}));
     if(v&&v.keep===false&&v.lemma&&!/\s/.test(String(v.lemma).trim()))r={...v,kind:'word'};
   }
@@ -521,7 +593,7 @@ async function record(s,t,src,mine){
   if(kind==='phrase'&&!doc.head)doc.head=String(r.head||'').toLowerCase().trim()||headOf({word:lemma});
   delete doc.id;
   let sense,idx,isNew=false;
-  if(entry&&match&&match>=1&&match<=doc.senses.length){idx=match;sense=doc.senses[idx-1];sense.ex=[e,...(sense.ex||[])].slice(0,8);sense.n=(sense.n||1)+1;sense.last=now}
+  if(entry&&match&&match>=1&&match<=doc.senses.length){idx=match;sense=doc.senses[idx-1];const norm=x=>String(x||'').toLowerCase().replace(/[^a-z0-9\u4e00-\u9fff]+/g,'');sense.ex=[e,...(sense.ex||[]).filter(x=>norm(x.s)!==norm(s))].slice(0,8);sense.n=(sense.n||1)+1;sense.last=now}
   else{isNew=true;sense={pos:r.pos||'',zh:r.zh||'',en:r.en||'',phrase:'',note:r.note||'',mine:mine||'',ex:[e],n:1,first:now,last:now};doc.senses.push(sense);idx=doc.senses.length}
   if(!doc.phonetic&&r.phonetic&&kind==='word')doc.phonetic=r.phonetic;
   doc.last=now;doc.total=(doc.total||0)+1;
@@ -585,7 +657,7 @@ function render(){
 let byHead=new Map();
 function nested(w){
   const ps=byHead.get(w.word)||[];if(!ps.length)return '';
-  return `<div class="nest"><div class="nl">短语</div>${ps.map(p=>`<div class="np"><button class="pl" data-a="go" data-w="${esc(p.word)}">${esc(p.word)}</button>${p.senses.filter(senseHit).map(s=>{const e=(s.ex||[]).find(hitSrc)||(s.ex||[])[0];return `<div><span class="pos">${esc(s.pos)}</span><span class="zh">${esc(s.zh)}</span> <span class="en" style="display:inline">${esc(s.en)}</span></div>${e&&e.s?`<p class="ex">${markS(e.s,e.t)}</p>`:''}`}).join('')}</div>`).join('')}</div>`;
+  return `<div class="nest"><div class="nl">短语</div>${ps.map(p=>`<div class="np"><button class="pl" data-a="go" data-w="${esc(p.word)}">${esc(p.word)}</button>${p.senses.filter(senseHit).map(s=>{const e=(s.ex||[]).find(hitSrc)||(s.ex||[])[0];return `<div><span class="pos">${esc(s.pos)}</span><span class="zh">${esc(s.zh)}</span> <span class="en" style="display:inline">${esc(s.en)}</span></div>${e&&e.s?`<p class="ex">${markS(e.s,e.t)}${sayS(e.s)}</p>`:''}`}).join('')}</div>`).join('')}</div>`;
 }
 function card(w){
   const isP=kindOf(w)==='phrase';
@@ -593,9 +665,9 @@ function card(w){
   const rel=isP&&hw?[hw]:[];
   return `<article class="card${isP?' ph':''}" data-id="${esc(w.id)}"><header><h3 class="hw">${esc(w.word)}</h3>${isP?'<span class="kind">短语</span>':''}<span class="ph">${esc(w.phonetic||'')}</span><span class="meta">查过 ${w.total||1} 次 · ${w.senses.length} 个义项${!isP&&(byHead.get(w.word)||[]).length?' · '+byHead.get(w.word).length+' 个短语':''} ${isP?'<button class="link" data-a="toword">不是短语</button>':''}<button class="link" data-a="delw">删除</button></span></header>
   <ol class="senses">${w.senses.map((s,i)=>{if(!senseHit(s))return '';const all=s.ex||[],ex=st.src===''?all:[...all.filter(hitSrc),...all.filter(x=>!hitSrc(x))],e=ex[0]||{};return `<li data-i="${i}"><div><span class="pos">${esc(s.pos)}</span><span class="zh">${esc(s.zh)}</span>${s.phrase?`<span class="phr">${esc(s.phrase)}</span>`:''}<span class="en">${esc(s.en)}</span>${s.note?`<span class="note">${esc(s.note)}</span>`:''}${s.mine?`<span class="note" style="display:block">我的笔记：${esc(s.mine)}</span>`:''}</div>
-  ${e.s?`<p class="ex">${markS(e.s,e.t)}</p>`:''}
+  ${e.s?`<p class="ex" data-ei="${all.indexOf(e)}">${markS(e.s,e.t)}${sayS(e.s)}</p>`:''}
   <div class="src">${e.src?`<span>${esc(e.src)}</span>`:''}<span>${fmtD(s.last||e.at||Date.now())}</span>${(s.n||1)>1?`<span>遇到 ${s.n} 次</span>`:''}<span class="stt ${stOf(s)}">${ST_LABEL[stOf(s)]}</span>${s.rv&&!s.rv.known?`<span>复习：${s.rv.due<dayEnd()?'今天':fmtD(s.rv.due)}</span>`:''}<button class="link" data-a="known">${s.rv&&s.rv.known?'恢复复习':'已掌握'}</button><button class="link" data-a="edit">编辑</button><button class="link" data-a="dels">删除义项</button></div>
-  ${ex.length>1?`<details class="more"><summary>另外 ${ex.length-1} 个例句</summary>${ex.slice(1).map(x=>`<p class="ex">${markS(x.s,x.t)}</p><div class="src">${x.src?`<span>${esc(x.src)}</span>`:''}<span>${fmtD(x.at)}</span></div>`).join('')}</details>`:''}${histHtml(s)}</li>`}).join('')}</ol>${isP?'':nested(w)}${rel.length?`<div class="rel">${isP?'所属单词':'相关短语'}${rel.map(x=>`<button data-a="go" data-w="${esc(x.word)}">${esc(x.word)}</button>`).join('')}</div>`:''}</article>`;
+  ${ex.length>1?`<details class="more"><summary>另外 ${ex.length-1} 个例句</summary>${ex.slice(1).map(x=>`<p class="ex" data-ei="${all.indexOf(x)}">${markS(x.s,x.t)}${sayS(x.s)}</p><div class="src">${x.src?`<span>${esc(x.src)}</span>`:''}<span>${fmtD(x.at)}</span></div>`).join('')}</details>`:''}${histHtml(s)}</li>`}).join('')}</ol>${isP?'':nested(w)}${rel.length?`<div class="rel">${isP?'所属单词':'相关短语'}${rel.map(x=>`<button data-a="go" data-w="${esc(x.word)}">${esc(x.word)}</button>`).join('')}</div>`:''}</article>`;
 }
 list.addEventListener('click',async e=>{
   const b=e.target.closest('button[data-a]');if(!b)return;
@@ -633,8 +705,25 @@ list.addEventListener('click',async e=>{
     if(b.dataset.on){
       const d=clone(w);delete d.id;d.senses[i].zh=zh.textContent.trim();d.senses[i].en=en.textContent.trim();
       const si=li.querySelector('.srcEd');if(si&&ei>=0)d.senses[i].ex[ei].src=si.value.trim().slice(0,60);
+      /* 例句：改过的文字写回，标了删除的去掉（至少留一条） */
+      const gone=new Set();
+      for(const pe of li.querySelectorAll('p.ex[data-ei]')){const k=+pe.dataset.ei,x=d.senses[i].ex[k];if(!x)continue;
+        if(pe.dataset.del){gone.add(k);continue}
+        const t=pe.textContent.replace(/\s+/g,' ').trim();if(t)x.s=t}
+      const keep=d.senses[i].ex.filter((x,k)=>!gone.has(k));
+      if(keep.length)d.senses[i].ex=keep;
       b.dataset.on='';await saveWord(d);return}
     b.dataset.on=1;b.textContent='保存';zh.contentEditable=true;en.contentEditable=true;
+    const more=li.querySelector('details.more');if(more)more.open=true;
+    const exs=[...li.querySelectorAll('p.ex[data-ei]')];
+    for(const pe of exs){
+      const x=all[+pe.dataset.ei];if(!x)continue;
+      pe.textContent=x.s;pe.contentEditable=true;
+      if(exs.length>1){const del=document.createElement('button');del.className='link exdel';del.textContent='删除例句';
+        del.onclick=ev=>{ev.stopPropagation();const on=!pe.dataset.del;pe.dataset.del=on?'1':'';pe.classList.toggle('exgone',on);del.textContent=on?'撤销删除':'删除例句';
+          if(exs.every(q=>q.dataset.del)){pe.dataset.del='';pe.classList.remove('exgone');del.textContent='删除例句';setStatus('至少要留一个例句。',true)}};
+        pe.after(del)}
+    }
     if(ei>=0){
       const box=li.querySelector('.src'),si=document.createElement('input');
       si.type='text';si.className='srcEd';si.setAttribute('list','srcList');si.placeholder='来源：输入，或从已有来源中选';si.value=shown.src||'';
@@ -724,11 +813,26 @@ function ctx(w,s,{blank=false}={}){
   let h=ms;
   if(blank)h=ms.replace(/<mark>[^<]*<\/mark>/g,'<mark class="gap">'+'＿'.repeat(3)+'</mark>');
   const hint=!m&&!blank?`<div class="rvsrc">要回忆的${isP?'短语':'词'}：<b>${esc(e.t||w.word)}</b></div>`:'';
-  return {html:`<p class="rvs">${h}</p>${hint}${e.src?`<div class="rvsrc">${esc(e.src)}</div>`:''}`,form,found:!!m};
+  return {html:`<p class="rvs">${h}${blank?'':sayS(e.s)}</p>${hint}${e.src?`<div class="rvsrc">${esc(e.src)}</div>`:''}`,form,found:!!m};
+}
+/* 背哪个来源：和上方「来源」筛选是同一个设置，这里列出每个来源今天待复习、还没学的义项数 */
+function rvSrcHtml(){
+  const m=new Map(),all={due:0,fresh:0},end=dayEnd();
+  for(const w of words)for(const s of w.senses){
+    if(st.stat&&!(st.stat==='hard'?hard(s):stOf(s)===st.stat))continue;
+    const k=!s.rv?'fresh':!s.rv.known&&s.rv.due<end?'due':'';
+    const ks=new Set((s.ex||[]).map(e=>srcOf(e)||NONE));if(ks.size&&k)all[k]++;
+    for(const x of ks){if(!m.has(x))m.set(x,{due:0,fresh:0});if(k)m.get(x)[k]++}
+  }
+  if(st.src&&!m.has(st.src))m.set(st.src,{due:0,fresh:0});
+  const lab=c=>c.due||c.fresh?`（${[c.due?'待复习 '+c.due:'',c.fresh?'未学 '+c.fresh:''].filter(Boolean).join(' · ')}）`:'（今天没有要背的）';
+  const opt=(v,t,c)=>`<option value="${esc(v)}"${v===st.src?' selected':''}>${esc(t)}${lab(c)}</option>`;
+  const l=[...m].filter(([k])=>k!==NONE).sort((a,b)=>(b[1].due+b[1].fresh)-(a[1].due+a[1].fresh)||a[0].localeCompare(b[0]));
+  return `<label class="rvsrcp">背哪个来源 <select id="rvSrc">${opt('','全部来源',all)}${l.map(([k,c])=>opt(k,k,c)).join('')}${m.has(NONE)?opt(NONE,'未注明来源',m.get(NONE)):''}</select></label>`;
 }
 function statsBar(){
   const c=rvCounts(),d=dayLog();
-  return `<div class="rvstats">${[[d.learned+d.reviewed,'今日已学'],[c.due.length,'待复习'],[c.mastered+' / '+c.total,'已掌握'],[d.streak+' 天','连续打卡']].map(([v,l])=>`<div><b>${v}</b><small>${l}</small></div>`).join('')}</div>
+  return `${rvSrcHtml()}<div class="rvstats">${[[d.learned+d.reviewed,'今日已学'],[c.due.length,'待复习'],[c.mastered+' / '+c.total,'已掌握'],[d.streak+' 天','连续打卡']].map(([v,l])=>`<div><b>${v}</b><small>${l}</small></div>`).join('')}</div>
   <div class="rvmodes" role="tablist"><button data-rv="mode" data-m="home" class="back" title="回到进度报告">‹ 报告</button>${[['study','背诵'],['quiz','测验'],['spell','拼写']].map(([m,t])=>`<button data-rv="mode" data-m="${m}" class="${rv.mode===m?'on':''}">${t}</button>`).join('')}</div>`;
 }
 function renderReview(){
@@ -794,13 +898,13 @@ function reportHtml(){
   const seg=(v,cls)=>v?`<i class="${cls}" style="flex:${v}" title="${v}"></i>`:'';
   const sum=rows.reduce((a,r)=>({n:a.n+r.new,r:a.r+r.rev}),{n:0,r:0});
   return `<div class="rp">
-  <div class="rphead"><span class="sp"></span><span class="chip${studied?' on':''}">${studied?`今日已打卡 · 连续 ${d.streak} 天`:'今日尚未打卡'}</span></div>
+  <div class="rphead">${rvSrcHtml()}<span class="sp"></span><span class="chip${studied?' on':''}">${studied?`今日已打卡 · 连续 ${d.streak} 天`:'今日尚未打卡'}</span></div>
   <section class="rpcard">
     <div class="rptop">
       <div class="cover" aria-hidden="true"><span>${esc(title.slice(0,12))}</span></div>
       <div class="rpinfo">
         <div class="rpt"><h3>${esc(title)}</h3><span class="sp"></span><button class="link" data-rv="list">列表</button><label class="note">每天新词 <select id="rvNew">${[5,10,20,30,50,100].map(n=>`<option${n===rvNewMax()?' selected':''}>${n}</option>`).join('')}</select></label></div>
-        <p class="note" style="margin:2px 0 0">${nWords} 个词 · ${total} 个义项${st.src?'（按上方「来源」筛选）':''}</p>
+        <p class="note" style="margin:2px 0 0">${nWords} 个词 · ${total} 个义项${st.src?'（只背这个来源）':''}</p>
         <div class="pbar" role="img" aria-label="已掌握 ${k.master}，学习中 ${k.learn}，未学习 ${k.new}">${seg(k.master,'m')}${seg(k.learn,'l')}${seg(k.new,'n')}${total?'':'<i class="n" style="flex:1"></i>'}</div>
         <div class="plg"><span><i class="m"></i>已掌握 <b>${k.master}</b></span><span><i class="l"></i>学习中 <b>${k.learn}</b></span><span><i class="n"></i>未学习 <b>${k.new}</b></span></div>
       </div>
@@ -859,11 +963,11 @@ function studyHtml(){
   const ans=`<div class="rvans">${headHtml(w)}
     <div><span class="pos">${esc(s.pos)}</span><span class="zh">${esc(s.zh)}</span><span class="en">${esc(s.en)}</span>${s.mine?`<span class="note" style="display:block">我的笔记：${esc(s.mine)}</span>`:''}</div>
     ${w.senses.length>1?`<p class="note" style="margin:0">这个词你记过 ${w.senses.length} 个意思，这是第 ${rv.cur.i+1} 个。</p>`:''}
-    ${ex.length>1?`<details class="more"><summary>另外 ${ex.length-1} 个例句</summary>${ex.slice(1).map(x=>`<p class="ex">${markS(x.s,x.t)}</p>${x.src?`<div class="src"><span>${esc(x.src)}</span></div>`:''}`).join('')}</details>`:''}</div>`;
+    ${ex.length>1?`<details class="more"><summary>另外 ${ex.length-1} 个例句</summary>${ex.slice(1).map(x=>`<p class="ex">${markS(x.s,x.t)}${sayS(x.s)}</p>${x.src?`<div class="src"><span>${esc(x.src)}</span></div>`:''}`).join('')}</details>`:''}</div>`;
   return `${bar}<div class="rvc"><div class="rvtop">${isNew?'<span class="rvtag">新</span>':`<span class="rvtag old">复习</span>`}<span class="sp"></span><button class="link" data-rv="known" title="这个义项已经掌握，以后不再出现（可在词表里撤销）">已掌握，不再复习${rv.shown?' <kbd>5</kbd>':''}</button></div>
     ${front}
-    ${rv.shown?ans+`<div class="rvbtns">${[[1,'忘了'],[2,'模糊'],[3,'记得'],[4,'很熟']].map(([g,t])=>`<button data-rv="rate" data-r="${g}">${t}<small>${ivlTxt(g)}</small></button>`).join('')}</div><div class="rvkey">键盘：1 忘了 · 2 模糊 · 3 记得 · 4 很熟 · 5 已掌握 · R 朗读</div>`
-      :`<p class="note" style="margin:0">${cx.html?'句子里标出的'+(isP?'短语':'词')+'是什么意思？':'这个'+(isP?'短语':'词')+'是什么意思？'}想好了再看答案。</p><button class="go rvshow" data-rv="show">看答案</button><div class="rvkey">键盘：空格 看答案</div>`}
+    ${rv.shown?ans+`<div class="rvbtns">${[[1,'忘了'],[2,'模糊'],[3,'记得'],[4,'很熟']].map(([g,t])=>`<button data-rv="rate" data-r="${g}">${t}<small>${ivlTxt(g)}</small></button>`).join('')}</div><div class="rvkey">键盘：1 忘了 · 2 模糊 · 3 记得 · 4 很熟 · 5 已掌握 · R 读单词 · S 读句子</div>`
+      :`<p class="note" style="margin:0">${cx.html?'句子里标出的'+(isP?'短语':'词')+'是什么意思？':'这个'+(isP?'短语':'词')+'是什么意思？'}想好了再看答案。</p><button class="go rvshow" data-rv="show">看答案</button><div class="rvkey">键盘：空格 看答案 · S 读句子</div>`}
   </div>`;
 }
 const headHtml=w=>`<div class="rvw"><h3 class="hw">${esc(w.word)}</h3>${kindOf(w)==='phrase'?'<span class="kind">短语</span>':''}<span class="ph">${esc(w.phonetic||'')}</span><button class="say" data-rv="say" data-w="${esc(w.word)}" title="朗读" aria-label="朗读">🔈</button></div>`;
@@ -920,11 +1024,26 @@ function spellHtml(){
     <div class="rvkey">键盘：回车 ${sp.done?'下一个':'提交'}</div></div>`;
 }
 async function saveSense(x,fn){const d=clone(x.w);delete d.id;fn(d.senses[x.i]);await saveWord(d)}
-function speak(t){
-  if(!t)return;
-  if(!window.YJ_REMOTE){native('speak',{text:t}).catch(()=>{});return}
-  try{const u=new SpeechSynthesisUtterance(t);u.lang='en-US';u.rate=.9;speechSynthesis.cancel();speechSynthesis.speak(u)}catch(e){}
+/* 读完（或被打断）时返回的 Promise 完成 */
+function speakRaw(t){
+  if(!window.YJ_REMOTE)return native('speak',{text:t}).catch(()=>{});
+  return new Promise(ok=>{try{speechSynthesis.cancel();if(!t)return ok();
+    const u=new SpeechSynthesisUtterance(t);u.lang='en-GB';u.rate=.9;u.onend=u.onerror=ok;speakRaw.u=u;speechSynthesis.speak(u)}catch(e){ok()}});
 }
+function speak(t){if(!t)return;saying='';saySeq++;showSaying();speakRaw(t)}
+/* 朗读句子：再点一次同一句就停 */
+function sayText(t){
+  if(!t)return;if(saying===t){stopSay();return}
+  saying=t;const n=++saySeq;showSaying();
+  speakRaw(t).then(()=>{if(n===saySeq){saying='';showSaying()}});
+}
+function stopSay(){if(!saying)return;saying='';saySeq++;showSaying();speakRaw('')}
+function showSaying(){
+  for(const b of document.querySelectorAll('.sayS')){const on=!!saying&&b.dataset.say===saying;b.classList.toggle('on',on);b.textContent=on?'■':'🔈'}
+  $('#sayBtn').textContent=saying&&saying===xpSentence()?'停止':'朗读';
+}
+document.addEventListener('click',e=>{const b=e.target.closest('.sayS');if(b)sayText(b.dataset.say)});
+$('#sayBtn').onclick=()=>{const s=xpSentence();if(!s){setStatus('先粘贴句子，再点「朗读」。',true);sent.focus();return}sayText(s)};
 async function rvRate(g){
   const x=rv.cur;if(!x)return;
   rv.q.shift();
@@ -947,6 +1066,7 @@ async function spellCheck(give){
 list.addEventListener('click',async e=>{
   if(st.tab!=='review')return;const b=e.target.closest('button[data-rv]');if(!b)return;
   const a=b.dataset.rv;
+  if(['mode','start','list','rate','known','qnext','snext'].includes(a))stopSay();
   if(a==='mode'){rv.mode=b.dataset.m;if(rv.mode==='study'){rv.q=null;rv.shown=false}render();($('.rv')||list).scrollIntoView({block:'start'});return}
   if(a==='start'){const c=rvCounts();if(!(c.due.length+c.newLeft))rv.extra+=10;rv.mode='study';rv.q=null;rv.shown=false;render();($('.rv')||list).scrollIntoView({block:'start'});return}
   if(a==='list'){st.tab='all';for(const x of $('#tabs').children)x.classList.toggle('on',x.dataset.t==='all');render();return}
@@ -963,6 +1083,7 @@ list.addEventListener('click',async e=>{
   if(a==='snext'){spellNew();renderReview();return}
 });
 list.addEventListener('change',e=>{
+  if(e.target.id==='rvSrc'){setSrc(e.target.value);return}
   if(e.target.id==='rvNew'){lsSet('vb-rv-new',e.target.value);rv.q=null;render()}
   if(e.target.id==='qzMode'){lsSet('vb-qz-mode',e.target.value);qz.cur=null;render()}
   if(e.target.id==='qzScope'){lsSet('vb-qz-scope',e.target.value);qz.cur=null;render()}
@@ -985,6 +1106,7 @@ document.addEventListener('keydown',e=>{
   if(rv.shown&&e.key==='5'){e.preventDefault();btn('[data-rv=known]')?.click();return}
   if(rv.shown&&(e.key===' '||e.key==='Enter')){e.preventDefault();btn('[data-rv=rate][data-r="3"]')?.click();return}
   if(e.key==='r'||e.key==='R')speak(rv.cur.w.word);
+  if(e.key==='s'||e.key==='S')btn('.rvs .sayS')?.click();
 });
 $('#rvGo').onclick=()=>{st.tab='review';rv.mode='study';for(const x of $('#tabs').children)x.classList.toggle('on',x.dataset.t==='review');rv.q=null;rv.shown=false;render();($('.rv')||list).scrollIntoView({behavior:'smooth',block:'start'})};
 /* 词表里每个义项的学习记录 */
@@ -1100,7 +1222,8 @@ function renderSources(){
   $('#srcRen').hidden=!st.src||st.src===NONE;
 }
 $('#stF').addEventListener('change',e=>{st.stat=e.target.value;rv.q=null;qz.cur=null;sp.cur=null;render()});
-srcF.addEventListener('change',()=>{st.src=srcF.value;qz.cur=null;sp.cur=null;rv.q=null;$('#renp').hidden=true;render()});
+function setSrc(v){st.src=v;qz.cur=null;sp.cur=null;rv.q=null;rv.shown=false;$('#renp').hidden=true;render()}
+srcF.addEventListener('change',()=>setSrc(srcF.value));
 $('#srcRen').onclick=()=>{$('#renOld').textContent=st.src;$('#renIn').value=st.src;$('#renMsg').textContent='';$('#renp').hidden=false;$('#renIn').focus()};
 $('#renX').onclick=()=>{$('#renp').hidden=true};
 $('#renGo').onclick=async()=>{

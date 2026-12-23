@@ -51,7 +51,7 @@ enum Keychain {
     }
 }
 
-final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelegate, WKUIDelegate,
+final class AppDelegate: NSObject, AVSpeechSynthesizerDelegate, NSApplicationDelegate, NSWindowDelegate, WKNavigationDelegate, WKUIDelegate,
                          WKScriptMessageHandler, WKScriptMessageHandlerWithReply, NSMenuDelegate {
     var window: NSWindow!
     var web: WKWebView!
@@ -468,6 +468,7 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
     }
 
     func capture(target: NSRunningApplication? = nil) {
+        let mouse = Self.axMouse()
         clog("capture trusted=\(AXIsProcessTrusted()) front=\(NSWorkspace.shared.frontmostApplication?.bundleIdentifier ?? "?")")
         guard AXIsProcessTrusted() else {
             AXIsProcessTrustedWithOptions([kAXTrustedCheckOptionPrompt.takeUnretainedValue() as String: true] as CFDictionary)
@@ -499,25 +500,117 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
             // Apple 图书：读到的选区位置有时整体偏移（换成了附近别的字，长度一样），所以再复制一次核对真正选中的词，
             // 不一致就在读到的上下文里找到真正的词重新切分；找不到就只交出复制到的词，不用错的句子
             if app.bundleIdentifier == "com.apple.iBooksX" {
+                let win = axElement(axAttr(axApp, kAXFocusedWindowAttribute))
                 copySelection { s in
                     let real = Self.cleanCopied(s ?? "")
                     let same = real.isEmpty || real.compare(w.trimmingCharacters(in: .whitespacesAndNewlines), options: .caseInsensitive) == .orderedSame
                     let fixed = same ? nil : Self.realign(b, w, a, to: real)
                     self.clog("books verify copied=\(real.count) same=\(same) realigned=\(fixed != nil)")
                     self.showWindow()
-                    if same { self.sendCapture(["before": b, "word": w, "after": a, "src": src, "app": app.localizedName ?? ""]) }
-                    else if let (b2, w2, a2) = fixed { self.sendCapture(["before": b2, "word": w2, "after": a2, "src": src, "app": app.localizedName ?? ""]) }
+                    if same { let (b2, w2, a2) = self.bookWiden(title, (b, w, a)); self.sendCapture(["before": b2, "word": w2, "after": a2, "src": src, "app": app.localizedName ?? ""]) }
+                    else if let r = fixed ?? win.flatMap({ self.pointContext($0, word: real, mouse: mouse) }) {
+                        let (b2, w2, a2) = self.bookWiden(title, r)
+                        self.sendCapture(["before": b2, "word": w2, "after": a2, "src": src, "app": app.localizedName ?? ""]) }
                     else { self.sendCapture(["word": real, "src": src, "app": app.localizedName ?? "", "copied": true]) }
                 }
                 return
             }
             showWindow(); sendCapture(["before": b, "word": w, "after": a, "src": src, "app": app.localizedName ?? ""]); return
         }
+        let books = app.bundleIdentifier == "com.apple.iBooksX"
+        let win = axElement(axAttr(axApp, kAXFocusedWindowAttribute))
         copySelection { s in
             self.clog("copied=\(s?.count ?? -1)")
+            // 图书翻页后选中页首的词等情况：读不到选区位置，按鼠标位置找到选中的是页面上哪一处，取它所在的段落
+            if books, let s, let win, case let real = Self.cleanCopied(s), !real.isEmpty,
+               let r = self.pointContext(win, word: real, mouse: mouse) {
+                let (b, w, a) = self.bookWiden(title, r)
+                self.showWindow()
+                self.sendCapture(["before": b, "word": w, "after": a, "src": src, "app": app.localizedName ?? ""]); return
+            }
             self.showWindow()
             self.sendCapture(["word": s ?? "", "src": src, "app": app.localizedName ?? "", "copied": true])
         }
+    }
+
+    /// 图书只给出当前这一页的文字：书是自己导入、没加密的 EPUB 时，用原文补全前后文（跨页的句子）
+    func bookWiden(_ title: String, _ r: (String, String, String)) -> (String, String, String) {
+        guard !title.isEmpty, let x = BookText.expand(title: title, r.0, r.1, r.2) else { clog("  epub: not used"); return r }
+        clog("  epub: widened \(r.0.count)/\(r.2.count) → \(x.0.count)/\(x.2.count)")
+        return x
+    }
+
+    /// 鼠标位置（辅助功能坐标：左上角为原点）
+    static func axMouse() -> CGPoint {
+        let m = NSEvent.mouseLocation, h = NSScreen.screens.first?.frame.height ?? 0
+        return CGPoint(x: m.x, y: h - m.y)
+    }
+
+    /// 读不到选区位置时的兜底：在窗口的文字元素里找复制到的词，取离鼠标（刚刚双击选词的地方）最近的那一处，
+    /// 再把同一段落里前后的文字拼起来作上下文。段落之间用空行隔开，句子不会跨段
+    func pointContext(_ win: AXUIElement, word: String, mouse: CGPoint) -> (String, String, String)? {
+        guard word.count <= 60 else { return nil }
+        var leaves: [AXUIElement] = [], stack = [win], n = 0
+        while let e = stack.popLast(), n < 6000 {
+            n += 1
+            if axAttr(e, kAXRoleAttribute) as? String == "AXStaticText" { leaves.append(e); continue }
+            if let k = axAttr(e, kAXChildrenAttribute) as? [AnyObject] { stack += k.compactMap { axElement($0) }.reversed() }
+        }
+        func val(_ e: AXUIElement) -> String { axAttr(e, kAXValueAttribute) as? String ?? "" }
+        let esc = NSRegularExpression.escapedPattern(for: word)
+        guard let re = try? NSRegularExpression(pattern: "(?<![\\p{L}\\p{N}])" + esc + "(?![\\p{L}\\p{N}])", options: .caseInsensitive) else { return nil }
+        func dist(_ r: CGRect) -> CGFloat {
+            let dx = max(r.minX - mouse.x, 0, mouse.x - r.maxX), dy = max(r.minY - mouse.y, 0, mouse.y - r.maxY)
+            return (dx * dx + dy * dy).squareRoot()
+        }
+        var best: (Int, NSRange, CGFloat)?
+        for (i, e) in leaves.enumerated() {
+            let t = val(e) as NSString
+            guard t.length > 0 else { continue }
+            let hits = re.matches(in: t as String, range: NSRange(location: 0, length: t.length)).map { $0.range }
+            guard !hits.isEmpty else { continue }
+            let frame = axFrame(e)
+            for h in hits {
+                var d: CGFloat = .greatestFiniteMagnitude
+                var cr = CFRange(location: h.location, length: h.length)
+                if let p = AXValueCreate(.cfRange, &cr), let bv = axParam(e, kAXBoundsForRangeParameterizedAttribute, p),
+                   CFGetTypeID(bv) == AXValueGetTypeID() {
+                    var r = CGRect.zero
+                    if AXValueGetValue(bv as! AXValue, .cgRect, &r), r.width > 0 { d = dist(r) }
+                }
+                if d == .greatestFiniteMagnitude, let f = frame, f.height > 0 {  // 取不到这个词的位置：按它在元素里的大致高度估计
+                    let y = f.minY + f.height * CGFloat(h.location) / CGFloat(max(1, t.length))
+                    d = dist(CGRect(x: f.minX, y: y, width: f.width, height: 1)) + 40
+                }
+                if best == nil || d < best!.2 { best = (i, h, d) }
+            }
+        }
+        guard let (i, rg, d) = best, d < 250 else { clog("  point: miss leaves=\(leaves.count)"); return nil }
+        func parent(_ e: AXUIElement) -> AXUIElement? { axElement(axAttr(e, kAXParentAttribute)) }
+        func join(_ a: String, _ b: String) -> String {  // 同一段落里相邻的两段文字（斜体等分成了几段）
+            guard let x = a.last, let y = b.first, !x.isWhitespace, !y.isWhitespace else { return "" }
+            return (x.isLetter || x.isNumber || ",.;:!?”’)…".contains(x)) && (y.isLetter || y.isNumber || "“‘(".contains(y)) ? " " : ""
+        }
+        func sameParagraph(_ a: AXUIElement, _ b: AXUIElement) -> Bool {
+            guard let pa = parent(a), let pb = parent(b) else { return false }
+            return CFEqual(pa, pb)
+        }
+        let t = val(leaves[i]) as NSString
+        var before = t.substring(to: rg.location), after = t.substring(from: rg.location + rg.length)
+        var j = i
+        while j > 0, before.count < 1500 {
+            let prev = leaves[j - 1], pt = val(prev)
+            if !sameParagraph(prev, leaves[j]) { before = pt + "\n\n" + before; break }
+            before = pt + join(pt, before) + before; j -= 1
+        }
+        var k = i
+        while k + 1 < leaves.count, after.count < 1500 {
+            let next = leaves[k + 1], nt = val(next)
+            if !sameParagraph(leaves[k], next) { after += "\n\n" + nt; break }
+            after += join(after, nt) + nt; k += 1
+        }
+        clog("  point: hit leaf \(i)/\(leaves.count) d=\(Int(d)) \(before.count)/\(rg.length)/\(after.count)")
+        return (before, t.substring(with: rg), after)
     }
 
     /// Apple 图书复制出来的文字带引号和「摘录来自 / Excerpt From」出处：只留选中的部分
@@ -560,6 +653,13 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
 
     lazy var lan = LanServer(app: self)
     let speech = AVSpeechSynthesizer()
+    /// 正在读的那段文字读完后要回复页面的回调（只在主线程用）
+    var speechDone: [ObjectIdentifier: () -> Void] = [:]
+    func speechSynthesizer(_ s: AVSpeechSynthesizer, didFinish u: AVSpeechUtterance) { speechEnded(u) }
+    func speechSynthesizer(_ s: AVSpeechSynthesizer, didCancel u: AVSpeechUtterance) { speechEnded(u) }
+    private func speechEnded(_ u: AVSpeechUtterance) {
+        DispatchQueue.main.async { self.speechDone.removeValue(forKey: ObjectIdentifier(u))?() }
+    }
 
     /// iPhone 改了词表：告诉 Mac 窗口里的页面换上新数据
     func remoteStored(_ key: String, _ value: String) {
@@ -636,11 +736,15 @@ final class AppDelegate: NSObject, NSApplicationDelegate, NSWindowDelegate, WKNa
                 NSWorkspace.shared.open(URL(string: "x-apple.systempreferences:com.apple.preference.security?Privacy_Accessibility")!)
             }
             replyHandler(AXIsProcessTrusted(), nil)
-        case "speak":   // 复习时朗读单词
-            let u = AVSpeechUtterance(string: o["text"] as? String ?? "")
-            u.voice = AVSpeechSynthesisVoice(language: "en-US"); u.rate = 0.45
-            speech.stopSpeaking(at: .immediate); speech.speak(u)
-            replyHandler(true, nil)
+        case "speak":   // 朗读单词或句子；读完或被打断时才回复。空文字 = 停止
+            speech.stopSpeaking(at: .immediate)
+            let text = o["text"] as? String ?? ""
+            guard !text.isEmpty else { replyHandler(true, nil); return }
+            let u = AVSpeechUtterance(string: text)
+            u.voice = AVSpeechSynthesisVoice(language: "en-GB"); u.rate = 0.45
+            speech.delegate = self
+            speechDone[ObjectIdentifier(u)] = { replyHandler(true, nil) }
+            speech.speak(u)
         case "clip":
             replyHandler(NSPasteboard.general.string(forType: .string) ?? "", nil)
         case "show":
